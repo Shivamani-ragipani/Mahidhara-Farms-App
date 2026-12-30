@@ -41,8 +41,7 @@ class Pricing {
     int fee = AppConfig.deliveryFee,
     int freeAbove = AppConfig.freeDeliveryAbove,
   }) {
-    if (subtotal <= 0) return 0;
-    return subtotal >= freeAbove ? 0 : fee;
+    return 0; // Delivery is FREE for every order
   }
 
   static bool meetsMinimum(int subtotal,
@@ -167,8 +166,8 @@ class UpiService {
 class WhatsAppService {
   static String buildOrderMessage(Order o) {
     final b = StringBuffer();
-    b.writeln('New Order — ${AppConfig.companyName}');
-    b.writeln('Order ID: ${o.id}');
+    b.writeln('Namaste Mahidhara Farms, I placed an order.');
+    b.writeln('Order: ${o.id}');
     b.writeln('Date: ${_dateTime(o.createdAt)}');
     b.writeln('');
     b.writeln('Customer: ${o.customer.name}');
@@ -191,12 +190,12 @@ class WhatsAppService {
     b.writeln('Total: ${formatInr(o.total)}');
     b.writeln('');
     if (o.paymentMethod == PaymentMethod.upi) {
-      b.writeln('Payment: UPI (UTR: ${o.utr ?? '-'})');
-      b.writeln('Status: Payment verification pending — please verify '
-          'the amount and UTR, then confirm my order.');
+      b.writeln('Payment: UPI paid. Screenshot attached in this chat.');
+      if ((o.utr ?? '').isNotEmpty) b.writeln('UTR: ${o.utr}');
+      b.writeln('Please check and confirm my order.');
     } else {
       b.writeln('Payment: Cash on Delivery');
-      b.writeln('Status: Please confirm my order.');
+      b.writeln('Please confirm my order.');
     }
     if (o.note.trim().isNotEmpty) {
       b.writeln('');
@@ -236,6 +235,17 @@ class WhatsAppService {
         waMeUri(AppConfig.effectiveOperationsNumber, message),
         mode: LaunchMode.externalApplication,
       );
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<bool> callOperations() async {
+    final n = AppConfig.effectiveOperationsNumber
+        .replaceAll(RegExp(r'\D'), '');
+    if (n.length < 10) return false;
+    try {
+      return await launchUrl(Uri.parse('tel:+$n'));
     } catch (_) {
       return false;
     }

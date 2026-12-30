@@ -36,7 +36,24 @@ class ShellScreen extends StatelessWidget {
         },
         child: Scaffold(
           backgroundColor: AppColors.ice,
-          body: IndexedStack(index: index, children: pages),
+          body: Stack(children: [
+            IndexedStack(index: index, children: pages),
+            Positioned(
+              top: MediaQuery.of(context).padding.top + 8,
+              right: 12,
+              child: Material(
+                color: AppColors.paper,
+                shape: const CircleBorder(
+                    side: BorderSide(color: AppColors.hairline)),
+                child: IconButton(
+                  tooltip: 'Profile',
+                  icon: const Icon(Icons.person_rounded,
+                      color: AppColors.blueDark),
+                  onPressed: () => controller.tabIndex.value = 4,
+                ),
+              ),
+            ),
+          ]),
           bottomNavigationBar: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -99,13 +116,6 @@ class _AppBottomNav extends StatelessWidget {
                   selectedIcon: Icons.receipt_long_rounded,
                   selected: index == 3,
                   index: 3,
-                ),
-                _NavItem(
-                  label: 'Profile',
-                  icon: Icons.person_outline_rounded,
-                  selectedIcon: Icons.person_rounded,
-                  selected: index == 4,
-                  index: 4,
                 ),
               ],
             );

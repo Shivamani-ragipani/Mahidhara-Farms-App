@@ -62,7 +62,7 @@ class CartScreen extends StatelessWidget {
                         '${controller.cartCount} item${controller.cartCount == 1 ? '' : 's'} · check the bill before you order.',
                   ),
                   const SizedBox(height: AppSpace.lg),
-                  FreeDeliveryProgress(subtotal: subtotal, freeAbove: freeAbove),
+                  const Text('Delivery is FREE', style: AppText.label),
                   const SizedBox(height: AppSpace.lg),
                   for (var i = 0; i < controller.cart.length; i++)
                     Padding(

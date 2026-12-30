@@ -68,7 +68,7 @@ void main() {
 
     test('delivery fee threshold', () {
       expect(Pricing.deliveryFeeFor(0), 0);
-      expect(Pricing.deliveryFeeFor(998), 49);
+      expect(Pricing.deliveryFeeFor(998), 0);
       expect(Pricing.deliveryFeeFor(999), 0);
       expect(Pricing.deliveryFeeFor(2500), 0);
       expect(Pricing.amountToFreeDelivery(700), 299);
@@ -144,8 +144,8 @@ void main() {
                 qty: 1),
           ],
           subtotal: 860,
-          deliveryFee: 49,
-          total: 909,
+          deliveryFee: 0,
+          total: 860,
           paymentMethod: method,
           status: method == PaymentMethod.upi
               ? OrderStatus.paymentVerificationPending
@@ -163,17 +163,17 @@ void main() {
     test('WhatsApp order message (UPI)', () {
       final msg =
           WhatsAppService.buildOrderMessage(sampleOrder(PaymentMethod.upi));
-      expect(msg, contains('New Order — Mahidhara Farms'));
-      expect(msg, contains('Order ID: MF-20261220-0042'));
+      expect(msg, contains('Namaste Mahidhara Farms'));
+      expect(msg, contains('Order: MF-20261220-0042'));
       expect(msg, contains('Customer: Test Customer'));
       expect(msg, contains('Phone: 9876543210'));
       expect(msg, contains('Pincode: 500001'));
       expect(msg, contains('- Groundnut Oil (1 L) x 2 = ₹720'));
       expect(msg, contains('Subtotal: ₹860'));
-      expect(msg, contains('Delivery: ₹49'));
-      expect(msg, contains('Total: ₹909'));
-      expect(msg, contains('Payment: UPI (UTR: 402812345678)'));
-      expect(msg, contains('verification pending'));
+      expect(msg, contains('Delivery: FREE'));
+      expect(msg, contains('Total: ₹860'));
+      expect(msg, contains('UTR: 402812345678'));
+      expect(msg, contains('Please check and confirm'));
     });
 
     test('WhatsApp order message (COD)', () {
@@ -208,8 +208,8 @@ void main() {
       controller.addToCart(oil, oil.packs[0], qty: 2); // 2 x 400
       expect(controller.cartCount, 2);
       expect(controller.subtotal, 800);
-      expect(controller.deliveryFee, 49);
-      expect(controller.total, 849);
+      expect(controller.deliveryFee, 0);
+      expect(controller.total, 800);
 
       final rice = productById('biyyam_rice')!;
       controller.addToCart(rice, rice.packs[0]); // +340 -> free delivery
@@ -262,7 +262,7 @@ void main() {
       );
       expect(order.id, matches(RegExp(r'^MF-\d{8}-\d{4}$')));
       expect(order.status, OrderStatus.codConfirmationPending);
-      expect(order.total, 225 + 49);
+      expect(order.total, 225); // free delivery
       expect(controller.cart, isEmpty);
       expect(controller.orders.single.id, order.id);
       // Persisted: a fresh store read returns it.

@@ -399,7 +399,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                         : 'Delivery to your home',
                     subtitle: outForDelivery
                         ? 'On the way to your address'
-                        : 'Free above ₹999, otherwise ₹49.',
+                        : 'Delivery is FREE.',
                     done: outForDelivery,
                     last: false,
                   ),
@@ -1332,7 +1332,7 @@ class HelpScreen extends StatelessWidget {
       ),
       (
         'What does delivery cost?',
-        'Delivery is ₹49. It is free on orders of ₹999 and above. There is no minimum order.'
+        'Delivery is FREE. There is no minimum order.'
       ),
       (
         'How does UPI payment work?',
@@ -1584,7 +1584,7 @@ String termsBodyText() =>
     'on WhatsApp. UPI payments are verified against the UTR shared by '
     'the customer; until then the payment status stays "Payment '
     'Verification Pending".\n\n'
-    'Delivery: free delivery above ₹999, otherwise ₹49. Cash on '
+    'Delivery: FREE. Cash on '
     'Delivery orders are paid when the order arrives.\n\n'
     'Privacy: your name, phone, address and orders are stored on your '
     'phone and shared with the company only through the WhatsApp '

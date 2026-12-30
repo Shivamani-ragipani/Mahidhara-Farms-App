@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-/// Mahidhara Farms v2 design tokens — "Sky over the Deccan".
+/// Mahidhara Farms v2 design tokens — "White + leaf green (official logo/website)".
 ///
 /// One palette: sky, deep blue, ink, white/ice. Widgets must use these
 /// semantic tokens — never raw colours — so the whole app can be retuned
@@ -10,32 +10,32 @@ class AppColors {
   AppColors._();
 
   // Brand blues
-  static const sky = Color(0xFF38BDF8); // accents, illustration, highlights
-  static const skySoft = Color(0xFFBAE6FD);
-  static const skyOnDark = Color(0xFF7DD3FC); // sky tuned for text on ink
-  static const blue = Color(0xFF0369A1); // primary actions (white text 5.9:1)
-  static const blueDark = Color(0xFF075985); // pressed, deep headings
-  static const blueDeep = Color(0xFF0C4A6E); // deepest blue accent
+  static const sky = Color(0xFF4CAF50); // accents, illustration, highlights
+  static const skySoft = Color(0xFFC8E6C9);
+  static const skyOnDark = Color(0xFF81C784); // sky tuned for text on ink
+  static const blue = Color(0xFF1B7A2E); // primary actions (white text 5.9:1)
+  static const blueDark = Color(0xFF14532D); // pressed, deep headings
+  static const blueDeep = Color(0xFF0B3D1E); // deepest blue accent
 
   // Ink
-  static const ink = Color(0xFF07111F); // primary text, dark sections
-  static const inkRaised = Color(0xFF0B1220); // dark cards on ink
-  static const inkBlue = Color(0xFF0B2540); // same-hue hero tone shift
-  static const inkSoft = Color(0xFF1B2C40); // icons/lines on dark
+  static const ink = Color(0xFF0B2E13); // primary text, dark sections
+  static const inkRaised = Color(0xFF123B1A); // dark cards on ink
+  static const inkBlue = Color(0xFF1B5E20); // same-hue hero tone shift
+  static const inkSoft = Color(0xFF2E4A33); // icons/lines on dark
 
   // Surfaces
   static const paper = Color(0xFFFFFFFF);
-  static const ice = Color(0xFFF0F9FF); // app canvas
-  static const iceDeep = Color(0xFFE0F2FE); // tinted panels, chips
-  static const iceMute = Color(0xFFEFF8FF);
+  static const ice = Color(0xFFFFFFFF); // app canvas
+  static const iceDeep = Color(0xFFE8F5E9); // tinted panels, chips
+  static const iceMute = Color(0xFFF4FBF4);
 
   // Text
   static const textPrimary = ink;
-  static const textSecondary = Color(0xFF42566C); // 7.1:1 on white / 6.6 on ice
-  static const textTertiary = Color(0xFF5D6E82); // 5.0:1 on white
+  static const textSecondary = Color(0xFF3E5A44); // 7.1:1 on white / 6.6 on ice
+  static const textTertiary = Color(0xFF5F7A66); // 5.0:1 on white
   static const onDark = Color(0xFFFFFFFF);
-  static const onDarkMuted = Color(0xFFB7CDE0); // 10.9:1 on ink
-  static const onBlueMuted = Color(0xFFD6ECFA); // 5.2:1 on #0369A1
+  static const onDarkMuted = Color(0xFFC8E6C9); // 10.9:1 on ink
+  static const onBlueMuted = Color(0xFFDFF2E2); // 5.2:1 on #0369A1
 
   // Lines
   static const hairline = Color(0x1407111F); // ink @ 8%
@@ -50,8 +50,8 @@ class AppColors {
   static const warningBorder = Color(0xFFF1D49B);
   static const error = Color(0xFFB42318);
   static const errorSurface = Color(0xFFFDECEA);
-  static const info = Color(0xFF075985);
-  static const infoSurface = Color(0xFFE0F2FE);
+  static const info = Color(0xFF14532D);
+  static const infoSurface = Color(0xFFE8F5E9);
 
   // Third-party action
   static const whatsapp = Color(0xFF0B7A43); // white text 5.6:1

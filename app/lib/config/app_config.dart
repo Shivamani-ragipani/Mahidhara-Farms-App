@@ -8,7 +8,7 @@ class AppConfig {
   AppConfig._();
 
   static const String companyName = 'Mahidhara Farms';
-  static const String appVersion = '2.1.0';
+  static const String appVersion = '2.4.0';
   static const String tagline = 'Seed to plate — cold-pressed oils & natural products';
   static const String legalName =
       'Mahidhara Farmers Producer Company Limited (MFPCL)';
@@ -41,7 +41,7 @@ class AppConfig {
   static const String? staticQrAsset = null;
 
   /// Delivery pricing (rupees).
-  static const int deliveryFee = 49;
+  static const int deliveryFee = 0; // Delivery is FREE
   static const int freeDeliveryAbove = 999;
 
   /// 0 = no minimum order (matches Supabase seed; change anytime).

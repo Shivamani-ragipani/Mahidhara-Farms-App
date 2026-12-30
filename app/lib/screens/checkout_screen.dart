@@ -853,6 +853,33 @@ class _UpiPaymentScreenState extends State<UpiPaymentScreen> {
                           const SizedBox(height: AppSpace.md),
                           Text('Note: ${widget.orderId}',
                               style: AppText.caption),
+                          const SizedBox(height: AppSpace.md),
+                          const Text('Tap to pay', style: AppText.label),
+                          const SizedBox(height: AppSpace.sm),
+                          Wrap(
+                            spacing: 8, runSpacing: 8,
+                            alignment: WrapAlignment.center,
+                            children: [
+                              for (final appBtn in const [
+                                ('Google Pay', 'gpay://upi/pay'),
+                                ('PhonePe', 'phonepe://pay'),
+                                ('Paytm', 'paytmmp://pay'),
+                                ('Any UPI app', 'upi://pay'),
+                              ])
+                                FilledButton.tonal(
+                                  onPressed: () async {
+                                    final q = upiUri.split('?').last;
+                                    final ok = await UpiService.openUpiApp(
+                                        '${appBtn.$2}?$q');
+                                    if (!ok && context.mounted) {
+                                      showAppSnack(context,
+                                          '${appBtn.$1} not found. Scan the QR code.');
+                                    }
+                                  },
+                                  child: Text(appBtn.$1),
+                                ),
+                            ],
+                          ),
                           const SizedBox(height: AppSpace.sm),
                           InkWell(
                             onTap: () async {
@@ -907,8 +934,7 @@ class _UpiPaymentScreenState extends State<UpiPaymentScreen> {
               const SectionHeader(
                 eyebrow: 'After paying',
                 title: 'Attach payment screenshot',
-                subtitle:
-                    'Attach your payment screenshot and submit. UTR is optional. Our operations team verifies the payment and confirms on WhatsApp.',
+                subtitle: 'Attach screenshot. Then tap the green button below.',
               ),
               const SizedBox(height: AppSpace.md),
               TextFormField(
@@ -941,10 +967,10 @@ class _UpiPaymentScreenState extends State<UpiPaymentScreen> {
                     ClipRRect(
                       borderRadius: BorderRadius.circular(AppRadius.md),
                       child: Image.memory(_screenshotBytes!,
-                          height: 168,
+                          height: 320,
                           width: double.infinity,
-                          fit: BoxFit.cover,
-                          cacheWidth: 720),
+                          fit: BoxFit.contain,
+                          cacheWidth: 1080),
                     ),
                     Positioned(
                       right: AppSpace.sm,
@@ -967,7 +993,7 @@ class _UpiPaymentScreenState extends State<UpiPaymentScreen> {
                 ),
                 const SizedBox(height: AppSpace.sm),
                 const Text(
-                  'WhatsApp links cannot attach files — please attach this screenshot in WhatsApp when you send the order.',
+                  'This is your payment screenshot. WhatsApp will open after you place the order — attach this same screenshot there and tap Send.',
                   style: AppText.caption,
                 ),
               ],
@@ -994,7 +1020,7 @@ class _UpiPaymentScreenState extends State<UpiPaymentScreen> {
               ),
               const SizedBox(height: AppSpace.md),
               const Text(
-                'Status stays “Payment Verification Pending” until our team verifies your payment and confirms on WhatsApp.',
+                'We will confirm your order on WhatsApp.',
                 textAlign: TextAlign.center,
                 style: AppText.caption,
               ),
@@ -1016,6 +1042,21 @@ class OrderSuccessScreen extends StatefulWidget {
 
 class _OrderSuccessScreenState extends State<OrderSuccessScreen> {
   int? _nextTab;
+  bool _waOpened = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // Simple flow for elderly users: WhatsApp opens by itself with the
+    // order message ready. Customer only taps Send inside WhatsApp.
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (_waOpened) return;
+      _waOpened = true;
+      await Future<void>.delayed(const Duration(milliseconds: 600));
+      await WhatsAppService.openWhatsApp(
+          WhatsAppService.buildOrderMessage(widget.order));
+    });
+  }
 
   /// Leaves the success screen on the shell tab the button promised.
   /// The pop callback below runs after this, so it must not reset the tab.
@@ -1042,7 +1083,7 @@ class _OrderSuccessScreenState extends State<OrderSuccessScreen> {
           padding: EdgeInsets.zero,
           children: [
             Container(
-              color: AppColors.ink,
+              color: AppColors.iceDeep,
               child: SafeArea(
                 bottom: false,
                 child: Padding(
@@ -1073,7 +1114,7 @@ class _OrderSuccessScreenState extends State<OrderSuccessScreen> {
                       Text('Order placed',
                           textAlign: TextAlign.center,
                           style: AppText.display.copyWith(
-                              color: AppColors.onDark, fontSize: 30)),
+                              color: AppColors.textPrimary, fontSize: 30)),
                       const SizedBox(height: AppSpace.sm),
                       Container(
                         padding: const EdgeInsets.symmetric(
@@ -1102,7 +1143,7 @@ class _OrderSuccessScreenState extends State<OrderSuccessScreen> {
                 children: [
                   const SectionHeader(
                     eyebrow: 'What happens next',
-                    title: 'One last step on WhatsApp.',
+                    title: 'WhatsApp is opening.',
                   ),
                   const SizedBox(height: AppSpace.md),
                   SurfaceCard(
@@ -1112,8 +1153,7 @@ class _OrderSuccessScreenState extends State<OrderSuccessScreen> {
                           number: '1',
                           icon: Icons.chat_bubble_outline_rounded,
                           title: 'Send your order on WhatsApp',
-                          body:
-                              'WhatsApp opens with everything filled in. Tap Send there — we only receive the order when you do.',
+                          body: 'Tap Send in WhatsApp. For UPI, attach your payment screenshot there also.',
                         ),
                         const Divider(height: AppSpace.xl),
                         _NextStep(
@@ -1132,8 +1172,8 @@ class _OrderSuccessScreenState extends State<OrderSuccessScreen> {
                               : Icons.payments_outlined,
                           title: isUpi ? 'It reaches you' : 'Pay on delivery',
                           body: isUpi
-                              ? 'Once confirmed, your order is delivered. Free delivery above ₹999, otherwise ₹49.'
-                              : 'Pay cash when your order arrives. Free delivery above ₹999, otherwise ₹49.',
+                              ? 'Once confirmed, your order is delivered. Delivery is FREE.'
+                              : 'Pay cash when your order arrives. Delivery is FREE.',
                         ),
                       ],
                     ),
@@ -1199,10 +1239,19 @@ class _OrderSuccessScreenState extends State<OrderSuccessScreen> {
                     ),
                   ),
                   const SizedBox(height: AppSpace.md),
+                  OutlinedButton.icon(
+                    onPressed: () => WhatsAppService.callOperations(),
+                    icon: const Icon(Icons.call_rounded, size: 19),
+                    label: const Text('Call us'),
+                  ),
+                  const SizedBox(height: AppSpace.sm),
                   OutlinedButton(
                     onPressed: () => _leaveTo(3),
                     child: const Text('View my orders'),
                   ),
+                  const SizedBox(height: AppSpace.sm),
+                  const Center(child: Text('mahidharafarms.com',
+                      style: AppText.caption)),
                   const SizedBox(height: AppSpace.sm),
                   Center(
                     child: TextButton(

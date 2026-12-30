@@ -199,7 +199,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                     icon: Icons.local_shipping_outlined,
                     title: 'Delivery & payment',
                     body:
-                        'Free delivery above ₹999, otherwise ₹49. Pay by UPI or Cash on Delivery. We confirm every order on WhatsApp.',
+                        'FREE delivery. Pay by UPI or Cash on Delivery.',
                   ),
                   const SizedBox(height: AppSpace.lg),
                   const SectionHeader(

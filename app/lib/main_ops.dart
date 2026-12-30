@@ -1,8 +1,11 @@
+import 'dart:typed_data';
 /// Mahidhara Ops — separate app (flavor `ops`, com.mahidharafarms.ops).
 /// Build: flutter build apk --release --flavor ops -t lib/main_ops.dart
 /// Login: email + password. Admin sees Admin panel, operations (staff)
 /// sees Operations panel. Role comes from public.admin_users.
 import 'package:flutter/material.dart';
+import 'package:excel/excel.dart' as xl;
+import 'package:share_plus/share_plus.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'config/app_config.dart';
@@ -64,6 +67,7 @@ class _OpsHomeState extends State<OpsHome> {
   String? _error;
   bool _busy = false;
   int _tab = 0;
+  String _filter = 'all';
 
   SupabaseClient get _db => Supabase.instance.client;
   bool get _signedIn => _db.auth.currentSession != null;
@@ -262,29 +266,142 @@ class _OpsHomeState extends State<OpsHome> {
     };
   }
 
+  String _statusLabel(String s) => switch (s) {
+        'placed' => 'New order',
+        'confirmed' => 'Confirmed',
+        'packing' => 'Packing',
+        'out_for_delivery' => 'Out for delivery',
+        'delivered' => 'Delivered',
+        'cancelled' => 'Cancelled',
+        _ => s,
+      };
+  IconData _statusIcon(String s) => switch (s) {
+        'placed' => Icons.fiber_new_rounded,
+        'confirmed' => Icons.check_circle_rounded,
+        'packing' => Icons.inventory_2_rounded,
+        'out_for_delivery' => Icons.local_shipping_rounded,
+        'delivered' => Icons.home_rounded,
+        'cancelled' => Icons.cancel_rounded,
+        _ => Icons.receipt_long_rounded,
+      };
+  List<Map<String, dynamic>> get _visible => _orders.where((o) {
+        final s = o['order_status'] as String;
+        return switch (_filter) {
+          'new' => s == 'placed',
+          'packing' => s == 'confirmed' || s == 'packing',
+          'delivery' => s == 'out_for_delivery',
+          'done' => s == 'delivered',
+          'cash' => o['payment_method'] == 'cod' && s != 'cancelled',
+          'upi' => o['payment_method'] == 'upi' && s != 'cancelled',
+          _ => true,
+        };
+      }).toList();
+
+  Future<void> _exportExcel() async {
+    final book = xl.Excel.createExcel();
+    final sheet = book['Orders'];
+    final head = xl.CellStyle(
+      bold: true,
+      fontColorHex: xl.ExcelColor.white,
+      backgroundColorHex: xl.ExcelColor.fromHexString('#1B7A2E'),
+      horizontalAlign: xl.HorizontalAlign.Center,
+    );
+    const cols = ['Order', 'Date', 'Customer', 'Phone', 'Address',
+      'Pincode', 'Payment', 'Order Status', 'Payment Status', 'Total (Rs)'];
+    for (var i = 0; i < cols.length; i++) {
+      final c = sheet.cell(
+          xl.CellIndex.indexByColumnRow(columnIndex: i, rowIndex: 0));
+      c.value = xl.TextCellValue(cols[i]);
+      c.cellStyle = head;
+      sheet.setColumnWidth(i, i == 4 ? 42 : 18);
+    }
+    var r = 1;
+    for (final o in _visible) {
+      final vals = [
+        o['order_code'], o['created_at'], o['customer_name'],
+        o['customer_phone'],
+        '${o['address_line']} ${o['landmark'] ?? ''}',
+        o['pincode'],
+        o['payment_method'] == 'cod' ? 'Cash on Delivery' : 'UPI Paid Online',
+        _statusLabel(o['order_status'].toString()),
+        o['payment_status'],
+        (o['total_paise'] as num) / 100,
+      ];
+      for (var i = 0; i < vals.length; i++) {
+        final c = sheet.cell(
+            xl.CellIndex.indexByColumnRow(columnIndex: i, rowIndex: r));
+        c.value = vals[i] is num
+            ? xl.DoubleCellValue((vals[i] as num).toDouble())
+            : xl.TextCellValue(vals[i].toString());
+        if (r.isEven) {
+          c.cellStyle = xl.CellStyle(
+              backgroundColorHex: xl.ExcelColor.fromHexString('#E8F5E9'));
+        }
+      }
+      r++;
+    }
+    final bytes = book.encode();
+    if (bytes == null) return;
+    await Share.shareXFiles([
+      XFile.fromData(Uint8List.fromList(bytes),
+          name: 'Mahidhara-Orders.xlsx',
+          mimeType:
+              'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+    ], text: 'Mahidhara Farms orders');
+  }
+
+  Widget _filterBar() {
+    const items = [
+      ('all', 'All', Icons.list_rounded),
+      ('new', 'New', Icons.fiber_new_rounded),
+      ('packing', 'Packing', Icons.inventory_2_rounded),
+      ('delivery', 'Delivery', Icons.local_shipping_rounded),
+      ('done', 'Delivered', Icons.home_rounded),
+      ('cash', 'Cash on Delivery', Icons.payments_rounded),
+      ('upi', 'UPI Paid', Icons.qr_code_2_rounded),
+    ];
+    return SizedBox(
+      height: 52,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        children: [
+          for (final it in items)
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: ChoiceChip(
+                avatar: Icon(it.$3, size: 18),
+                label: Text(it.$2),
+                selected: _filter == it.$1,
+                onSelected: (_) => setState(() => _filter = it.$1),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
   Widget _ordersList() => RefreshIndicator(
         onRefresh: _load,
-        child: _orders.isEmpty
+        child: _visible.isEmpty
             ? ListView(children: const [
                 Padding(
                   padding: EdgeInsets.all(32),
-                  child: Text('No orders yet. Pull down to refresh.',
+                  child: Text('No orders here. Pull down to refresh.',
                       textAlign: TextAlign.center),
                 )
               ])
             : ListView.builder(
                 padding: const EdgeInsets.all(12),
-                itemCount: _orders.length,
+                itemCount: _visible.length,
                 itemBuilder: (_, i) {
-                  final o = _orders[i];
+                  final o = _visible[i];
                   return Card(
                     child: ListTile(
                       leading: CircleAvatar(
                         backgroundColor: AppColors.iceDeep,
                         child: Icon(
-                          o['payment_method'] == 'cod'
-                              ? Icons.payments_outlined
-                              : Icons.qr_code_2,
+                          _statusIcon(o['order_status'].toString()),
                           color: AppColors.blueDark,
                         ),
                       ),
@@ -295,8 +412,8 @@ class _OpsHomeState extends State<OpsHome> {
                               fontWeight: FontWeight.bold)),
                       subtitle: Text(
                           '${o['customer_name']} · ${o['customer_phone']}\n'
-                          '${o['payment_method'] == 'cod' ? 'COD' : 'UPI'} · '
-                          '${o['order_status']} · payment ${o['payment_status']}\n'
+                          '${o['payment_method'] == 'cod' ? 'Cash on Delivery' : 'UPI Paid Online'} · '
+                          '${_statusLabel(o['order_status'].toString())} · payment ${o['payment_status']}\n'
                           '${_stepHint(o)}'),
                       isThreeLine: true,
                       trailing: const Icon(Icons.chevron_right),
@@ -371,11 +488,11 @@ class _OpsHomeState extends State<OpsHome> {
                 Container(
                   padding: const EdgeInsets.all(24),
                   decoration: BoxDecoration(
-                    color: AppColors.ink,
+                    color: AppColors.paper,
                     borderRadius: BorderRadius.circular(24),
                   ),
                   child: Column(children: [
-                    Image.asset('assets/images/logo_mark_light.png',
+                    Image.asset('assets/images/logo_official.jpg',
                         height: 72,
                         errorBuilder: (_, __, ___) => const Icon(
                             Icons.storefront,
@@ -386,10 +503,10 @@ class _OpsHomeState extends State<OpsHome> {
                         style: Theme.of(context)
                             .textTheme
                             .headlineMedium
-                            ?.copyWith(color: AppColors.onDark)),
+                            ?.copyWith(color: AppColors.textPrimary)),
                     const Text('Admin & operations sign in',
                         textAlign: TextAlign.center,
-                        style: TextStyle(color: AppColors.onDarkMuted)),
+                        style: TextStyle(color: AppColors.textSecondary)),
                   ]),
                 ),
                 const SizedBox(height: 24),
@@ -427,6 +544,10 @@ class _OpsHomeState extends State<OpsHome> {
       appBar: AppBar(
         title: Text(_isAdmin ? 'Mahidhara Admin' : 'Mahidhara Operations'),
         actions: [
+          IconButton(
+              tooltip: 'Download Excel',
+              icon: const Icon(Icons.table_view_rounded),
+              onPressed: _exportExcel),
           IconButton(icon: const Icon(Icons.refresh), onPressed: _load),
           IconButton(
             icon: const Icon(Icons.logout),
@@ -446,6 +567,7 @@ class _OpsHomeState extends State<OpsHome> {
             child: Text(_error!,
                 style: const TextStyle(color: AppColors.error)),
           ),
+        if (!(_isAdmin && _tab == 1)) _filterBar(),
         Expanded(
             child: _isAdmin && _tab == 1 ? _adminPanel() : _ordersList()),
       ]),

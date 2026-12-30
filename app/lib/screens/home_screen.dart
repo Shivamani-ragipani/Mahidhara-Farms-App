@@ -288,7 +288,7 @@ class _HeroBackdropState extends State<_HeroBackdrop>
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [AppColors.ink, AppColors.inkBlue],
+          colors: [AppColors.paper, AppColors.iceDeep],
         ),
       ),
       child: Opacity(
@@ -316,25 +316,25 @@ class _HeroBackdropState extends State<_HeroBackdrop>
                 Text('FARMER-OWNED · HYDERABAD',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: AppText.overline.copyWith(color: AppColors.skyOnDark)),
+                    style: AppText.overline.copyWith(color: AppColors.blue)),
                 const SizedBox(height: 6),
                 Text(
-                  'Seed to plate,\nfarmer to home.',
+                  'Empowering\nFarmers.',
                   style: AppText.displayHero.copyWith(
-                    color: AppColors.onDark,
+                    color: AppColors.textPrimary,
                     fontSize: compact ? 23 : 27,
                     height: 1.05,
                   ),
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Cold-pressed oils and farm staples from our own farmer company.',
+                  'For Global Health — cold-pressed oils and farm staples, seed to plate.',
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontFamily: 'Manrope',
                     fontFamilyFallback: const ['NotoSansTelugu'],
-                    color: AppColors.onDarkMuted,
+                    color: AppColors.textSecondary,
                     fontSize: compact ? 11.5 : 12.5,
                     height: 1.4,
                     fontWeight: FontWeight.w500,
@@ -755,7 +755,7 @@ class _ComboSpotlight extends StatelessWidget {
                                 ])),
                         Text(formatInr(1860),
                             style: AppText.caption.copyWith(
-                                color: AppColors.onDarkMuted,
+                                color: AppColors.textSecondary,
                                 decoration: TextDecoration.lineThrough)),
                         Container(
                           padding: const EdgeInsets.symmetric(

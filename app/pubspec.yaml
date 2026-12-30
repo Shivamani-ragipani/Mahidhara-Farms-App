@@ -1,7 +1,7 @@
 name: mahidhara_farms
 description: "Mahidhara Farms — farm-to-home ordering app (oils, pallilu, karampodi, biyyam). Orders reach the company on WhatsApp; pay by UPI or Cash on Delivery."
 publish_to: 'none'
-version: 2.1.0+9
+version: 2.4.0+12
 
 environment:
   sdk: '>=3.3.3 <4.0.0'
@@ -17,6 +17,7 @@ dependencies:
   share_plus: ^10.0.2
   image_picker: ^1.1.2
   supabase_flutter: ^2.8.4
+  excel: ^4.0.6
 
 dev_dependencies:
   flutter_test:

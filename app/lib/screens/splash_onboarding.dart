@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
 import '../controllers/app_controller.dart';
+import '../models/models.dart';
 import '../theme/app_theme.dart';
 import '../widgets/widgets.dart';
 import 'shell_screen.dart';
@@ -31,11 +32,17 @@ class _SplashScreenState extends State<SplashScreen> {
     );
     final controller = Get.find<AppController>();
     final reduce = reducedMotion(context);
+    await controller.load();
     final seen = await controller.store.onboardingSeen();
     await Future<void>.delayed(Duration(milliseconds: reduce ? 120 : 900));
     if (!mounted) return;
+    final needsProfile = !controller.profile.value.isComplete;
     Navigator.of(context).pushReplacement(
-      appRoute(seen ? const ShellScreen() : const OnboardingScreen()),
+      appRoute(!seen
+          ? const OnboardingScreen()
+          : needsProfile
+              ? const CreateProfileScreen()
+              : const ShellScreen()),
     );
   }
 
@@ -43,14 +50,14 @@ class _SplashScreenState extends State<SplashScreen> {
   Widget build(BuildContext context) {
     final reduce = reducedMotion(context);
     return Scaffold(
-      backgroundColor: AppColors.ink,
+      backgroundColor: AppColors.paper,
       body: Container(
         width: double.infinity,
         decoration: const BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [AppColors.ink, AppColors.inkBlue],
+            colors: [AppColors.paper, AppColors.iceDeep],
           ),
         ),
         child: SafeArea(
@@ -86,7 +93,7 @@ class _SplashScreenState extends State<SplashScreen> {
                   style: TextStyle(
                     fontFamily: 'Manrope',
                     fontFamilyFallback: ['NotoSansTelugu'],
-                    color: AppColors.onDarkMuted,
+                    color: AppColors.textSecondary,
                     fontSize: 13,
                     height: 1.5,
                     fontWeight: FontWeight.w500,
@@ -105,7 +112,7 @@ class _SplashScreenState extends State<SplashScreen> {
               const SizedBox(height: AppSpace.lg),
               Text('mahidharafarms.com',
                   style: AppText.caption.copyWith(
-                      color: AppColors.onDarkMuted, fontSize: 12)),
+                      color: AppColors.textSecondary, fontSize: 12)),
               const SizedBox(height: AppSpace.xl),
             ],
           ),
@@ -148,9 +155,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   ];
 
   Future<void> _finish() async {
-    await Get.find<AppController>().store.setOnboardingSeen();
+    final c = Get.find<AppController>();
+    await c.store.setOnboardingSeen();
     if (!mounted) return;
-    Navigator.of(context).pushReplacement(appRoute(const ShellScreen()));
+    Navigator.of(context).pushReplacement(appRoute(
+        c.profile.value.isComplete
+            ? const ShellScreen()
+            : const CreateProfileScreen()));
   }
 
   @override
@@ -304,6 +315,121 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   ),
                 ],
               ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+
+/// First page when profile is not created yet. Not mandatory: Skip goes
+/// straight to shopping; details are asked again at checkout and then
+/// saved/autofilled (existing profile flow).
+class CreateProfileScreen extends StatefulWidget {
+  const CreateProfileScreen({super.key});
+  @override
+  State<CreateProfileScreen> createState() => _CreateProfileScreenState();
+}
+
+class _CreateProfileScreenState extends State<CreateProfileScreen> {
+  final _name = TextEditingController();
+  final _phone = TextEditingController();
+  final _address = TextEditingController();
+  final _pincode = TextEditingController();
+  final _landmark = TextEditingController();
+  String? _error;
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final p = Get.find<AppController>().profile.value;
+    _name.text = p.name; _phone.text = p.phone;
+    _address.text = p.address; _pincode.text = p.pincode;
+    _landmark.text = p.landmark;
+  }
+
+  @override
+  void dispose() {
+    for (final c in [_name, _phone, _address, _pincode, _landmark]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  void _goHome() => Navigator.of(context)
+      .pushReplacement(appRoute(const ShellScreen()));
+
+  Future<void> _save() async {
+    final digits = _phone.text.replaceAll(RegExp(r'\D'), '');
+    if (_name.text.trim().isEmpty || digits.length < 10 ||
+        _address.text.trim().isEmpty || _pincode.text.trim().length != 6) {
+      setState(() => _error =
+          'Please fill name, 10-digit mobile, address and 6-digit pincode — or tap Skip for now.');
+      return;
+    }
+    setState(() { _busy = true; _error = null; });
+    await Get.find<AppController>().saveProfile(CustomerProfile(
+      name: _name.text.trim(), phone: _phone.text.trim(),
+      address: _address.text.trim(), pincode: _pincode.text.trim(),
+      landmark: _landmark.text.trim(),
+    ));
+    if (mounted) _goHome();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    Widget field(TextEditingController c, String label,
+            {TextInputType? kb, int? max}) =>
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: TextField(
+            controller: c, keyboardType: kb, maxLength: max,
+            decoration: InputDecoration(
+                labelText: label, border: const OutlineInputBorder(),
+                counterText: ''),
+          ),
+        );
+    return Scaffold(
+      backgroundColor: AppColors.paper,
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(24),
+          children: [
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                  onPressed: _busy ? null : _goHome,
+                  child: const Text('Skip for now')),
+            ),
+            Center(child: Image.asset('assets/images/logo_official.jpg',
+                height: 110)),
+            const SizedBox(height: 16),
+            Text('Create your profile',
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.headlineMedium),
+            const Text(
+              'Save your details once. Next time, checkout fills them automatically.',
+              textAlign: TextAlign.center),
+            const SizedBox(height: 24),
+            field(_name, 'Full name'),
+            field(_phone, 'Mobile number',
+                kb: TextInputType.phone, max: 16),
+            field(_address, 'Full address'),
+            field(_landmark, 'Landmark (optional)'),
+            field(_pincode, 'Pincode',
+                kb: TextInputType.number, max: 6),
+            if (_error != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Text(_error!,
+                    style: const TextStyle(color: AppColors.error)),
+              ),
+            FilledButton(
+              onPressed: _busy ? null : _save,
+              child: Text(_busy ? 'Saving…' : 'Save and continue'),
             ),
           ],
         ),
