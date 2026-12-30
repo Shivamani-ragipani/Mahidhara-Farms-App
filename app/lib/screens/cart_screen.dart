@@ -135,7 +135,7 @@ class CartScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: AppSpace.sm),
                   const Text(
-                    'Pay by UPI or Cash on Delivery. We confirm every order on WhatsApp.',
+                    'Pay by UPI or Cash on Delivery. Delivery is FREE.',
                     textAlign: TextAlign.center,
                     style: AppText.caption,
                   ),

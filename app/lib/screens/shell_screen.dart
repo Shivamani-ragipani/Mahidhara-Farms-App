@@ -9,8 +9,10 @@ import 'cart_screen.dart';
 import 'home_screen.dart';
 import 'orders_profile.dart';
 import 'shop_screen.dart';
+import 'support_screen.dart';
 
-/// Bottom-navigation shell: Home / Shop / Cart / Orders / Profile.
+/// Bottom-navigation shell: Home / Shop / Cart / Orders / Support
+/// (bottom-right). Profile is the top-right icon (index 5).
 class ShellScreen extends StatelessWidget {
   const ShellScreen({super.key});
 
@@ -22,6 +24,7 @@ class ShellScreen extends StatelessWidget {
       CategoriesScreen(),
       CartScreen(),
       OrdersScreen(),
+      SupportScreen(),
       ProfileScreen(),
     ];
     return Obx(() {
@@ -36,28 +39,12 @@ class ShellScreen extends StatelessWidget {
         },
         child: Scaffold(
           backgroundColor: AppColors.ice,
-          body: Stack(children: [
-            IndexedStack(index: index, children: pages),
-            Positioned(
-              top: MediaQuery.of(context).padding.top + 8,
-              right: 12,
-              child: Material(
-                color: AppColors.paper,
-                shape: const CircleBorder(
-                    side: BorderSide(color: AppColors.hairline)),
-                child: IconButton(
-                  tooltip: 'Profile',
-                  icon: const Icon(Icons.person_rounded,
-                      color: AppColors.blueDark),
-                  onPressed: () => controller.tabIndex.value = 4,
-                ),
-              ),
-            ),
-          ]),
+          // Profile is the top-right icon on the home app bar.
+          body: IndexedStack(index: index, children: pages),
           bottomNavigationBar: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (index != 2)
+              if (index == 0 || index == 1 || index == 3)
                 StickyCartBar(onTap: () => controller.tabIndex.value = 2),
               const _AppBottomNav(),
             ],
@@ -83,7 +70,7 @@ class _AppBottomNav extends StatelessWidget {
       child: SafeArea(
         top: false,
         child: SizedBox(
-          height: 66,
+          height: 72,
           child: Obx(() {
             final index = controller.tabIndex.value;
             return Row(
@@ -117,6 +104,13 @@ class _AppBottomNav extends StatelessWidget {
                   selected: index == 3,
                   index: 3,
                 ),
+                _NavItem(
+                  label: 'Support',
+                  icon: Icons.support_agent_rounded,
+                  selectedIcon: Icons.support_agent_rounded,
+                  selected: index == 4,
+                  index: 4,
+                ),
               ],
             );
           }),
@@ -147,7 +141,7 @@ class _NavItem extends StatelessWidget {
     final controller = Get.find<AppController>();
     Widget iconWidget = Icon(
       selected ? selectedIcon : icon,
-      size: 22,
+      size: 25,
       color: selected ? AppColors.sky : AppColors.textTertiary,
     );
     if (showCartBadge) {
@@ -184,7 +178,7 @@ class _NavItem extends StatelessWidget {
                 style: TextStyle(
                   fontFamily: 'Manrope',
                   fontFamilyFallback: const ['NotoSansTelugu'],
-                  fontSize: 11.5,
+                  fontSize: 12.5,
                   height: 1.15,
                   fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
                   color: selected ? AppColors.blueDeep : AppColors.textTertiary,

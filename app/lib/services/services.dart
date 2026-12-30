@@ -240,9 +240,26 @@ class WhatsAppService {
     }
   }
 
-  static Future<bool> callOperations() async {
-    final n = AppConfig.effectiveOperationsNumber
-        .replaceAll(RegExp(r'\D'), '');
+  static Future<bool> callOperations() =>
+      callNumber(AppConfig.effectiveOperationsNumber);
+
+  /// Opens WhatsApp chat with [number] — no pre-filled message.
+  /// Support buttons use this; placing an order never opens WhatsApp
+  /// by itself (owner decision 2026-12-30).
+  static Future<bool> openWhatsAppChat(String number) async {
+    final n = number.replaceAll(RegExp(r'\D'), '');
+    if (n.length < 10) return false;
+    try {
+      return await launchUrl(Uri.parse('https://wa.me/$n'),
+          mode: LaunchMode.externalApplication);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Direct phone call to [number] (digits with country code).
+  static Future<bool> callNumber(String number) async {
+    final n = number.replaceAll(RegExp(r'\D'), '');
     if (n.length < 10) return false;
     try {
       return await launchUrl(Uri.parse('tel:+$n'));

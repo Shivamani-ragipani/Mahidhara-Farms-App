@@ -24,6 +24,9 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
     ('Combos', 'assets/images/oils_combo_2.jpg'),
     ('Pallilu', 'assets/images/pallilu.jpg'),
     ('Karampodi', 'assets/images/karampodi.jpg'),
+    ('Powders', 'assets/images/turmeric_powder.jpg'),
+    ('Flours', 'assets/images/ragi_powder.jpg'),
+    ('Grains', 'assets/images/green_grams.jpg'),
     ('Rice', 'assets/images/biyyam_rice.png'),
   ];
 
@@ -55,7 +58,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
               child: SectionHeader(
                 eyebrow: 'Shop',
                 title: 'Pick a shelf',
-                subtitle: 'Nine products from our farmer company.',
+                subtitle: 'Natural products from our farmer company.',
               ),
             ),
           ),
@@ -194,7 +197,8 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
     );
   }
 
-  SliverGridDelegateWithFixedCrossAxisCount _gridDelegate(BuildContext context) {
+  SliverGridDelegateWithFixedCrossAxisCount _gridDelegate(
+      BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
     final columns = productGridColumns(width);
     final ts = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.5);
@@ -213,7 +217,8 @@ class _AllTile extends StatelessWidget {
   final bool selected;
   final int count;
   final VoidCallback onTap;
-  const _AllTile({required this.selected, required this.count, required this.onTap});
+  const _AllTile(
+      {required this.selected, required this.count, required this.onTap});
 
   @override
   Widget build(BuildContext context) {

@@ -12,8 +12,18 @@ import '../theme/app_theme.dart';
 import '../widgets/widgets.dart';
 
 const _months = [
-  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec'
 ];
 
 String formatOrderDate(DateTime d) {
@@ -31,8 +41,36 @@ String _shortDate(DateTime d) =>
 // Orders list
 // ---------------------------------------------------------------------------
 
-class OrdersScreen extends StatelessWidget {
+class OrdersScreen extends StatefulWidget {
   const OrdersScreen({super.key});
+
+  @override
+  State<OrdersScreen> createState() => _OrdersScreenState();
+}
+
+class _OrdersScreenState extends State<OrdersScreen> {
+  String _filter = 'all';
+
+  static const _filters = [
+    ('all', 'All', Icons.list_rounded),
+    ('new', 'New', Icons.fiber_new_rounded),
+    ('progress', 'In progress', Icons.inventory_2_rounded),
+    ('delivered', 'Delivered', Icons.home_rounded),
+    ('withdrawn', 'Withdrawn', Icons.cancel_rounded),
+  ];
+
+  bool _matches(Order o, String f) {
+    final s = o.serverOrderStatus;
+    final withdrawn = s == 'cancelled' || o.status == 'Withdrawn';
+    return switch (f) {
+      'new' => !withdrawn && (s == null || s == 'placed'),
+      'progress' =>
+        s == 'confirmed' || s == 'packing' || s == 'out_for_delivery',
+      'delivered' => s == 'delivered',
+      'withdrawn' => withdrawn,
+      _ => true,
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -52,7 +90,7 @@ class OrdersScreen extends StatelessWidget {
                   art: EmptyArt.orders,
                   title: 'No orders yet',
                   message:
-                      'Orders you place are saved here on this phone. We confirm every order on WhatsApp.',
+                      'Orders you place are saved here. We confirm every order.',
                   actionLabel: 'Browse products',
                   onAction: () => controller.tabIndex.value = 0,
                 ),
@@ -60,6 +98,8 @@ class OrdersScreen extends StatelessWidget {
             ],
           );
         }
+        final visible =
+            controller.orders.where((o) => _matches(o, _filter)).toList();
         return ListView(
           padding: const EdgeInsets.fromLTRB(
               AppSpace.page, AppSpace.xl, AppSpace.page, AppSpace.xxl),
@@ -67,17 +107,44 @@ class OrdersScreen extends StatelessWidget {
             const SectionHeader(
               eyebrow: 'Orders',
               title: 'Your orders',
-              subtitle: 'Saved on this phone · we confirm every order on WhatsApp.',
+              subtitle: 'Tap an order to see details or withdraw it.',
+            ),
+            const SizedBox(height: AppSpace.md),
+            SizedBox(
+              height: 48,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                children: [
+                  for (final f in _filters)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: ChoiceChip(
+                        avatar: Icon(f.$3, size: 18),
+                        label: Text(
+                            '${f.$2} (${controller.orders.where((o) => _matches(o, f.$1)).length})'),
+                        selected: _filter == f.$1,
+                        onSelected: (_) => setState(() => _filter = f.$1),
+                      ),
+                    ),
+                ],
+              ),
             ),
             const SizedBox(height: AppSpace.lg),
-            for (var i = 0; i < controller.orders.length; i++)
-              Padding(
-                padding: const EdgeInsets.only(bottom: AppSpace.md),
-                child: FadeSlideIn(
-                  index: i,
-                  child: _OrderCard(order: controller.orders[i]),
+            if (visible.isEmpty)
+              const Padding(
+                padding: EdgeInsets.all(AppSpace.xl),
+                child: Text('No orders in this list.',
+                    textAlign: TextAlign.center, style: AppText.bodyMuted),
+              )
+            else
+              for (var i = 0; i < visible.length; i++)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: AppSpace.md),
+                  child: FadeSlideIn(
+                    index: i,
+                    child: _OrderCard(order: visible[i]),
+                  ),
                 ),
-              ),
           ],
         );
       }),
@@ -119,7 +186,7 @@ class _OrderCard extends StatelessWidget {
             const SizedBox(height: AppSpace.sm),
             Align(
                 alignment: Alignment.centerLeft,
-                child: StatusChip(status: order.status)),
+                child: StatusChip(status: order.displayStatus)),
             const SizedBox(height: AppSpace.md),
             for (final item in preview)
               Padding(
@@ -138,7 +205,9 @@ class _OrderCard extends StatelessWidget {
                     Text(formatInr(item.lineTotal),
                         style: AppText.caption.copyWith(
                             color: AppColors.textPrimary,
-                            fontFeatures: const [FontFeature.tabularFigures()])),
+                            fontFeatures: const [
+                              FontFeature.tabularFigures()
+                            ])),
                   ],
                 ),
               ),
@@ -232,9 +301,8 @@ class _OrderTimeline extends StatelessWidget {
                 height: 2,
                 margin: const EdgeInsets.only(top: 15, left: 4, right: 4),
                 decoration: BoxDecoration(
-                  color: steps[i].$3
-                      ? AppColors.blue
-                      : AppColors.hairlineStrong,
+                  color:
+                      steps[i].$3 ? AppColors.blue : AppColors.hairlineStrong,
                   borderRadius: BorderRadius.circular(AppRadius.pill),
                 ),
               ),
@@ -313,11 +381,14 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       body: Obx(() {
         final order = _latest(controller);
         final server = order.serverOrderStatus ?? '';
-        final confirmed =
-            ['confirmed', 'packing', 'out_for_delivery', 'delivered'].contains(server);
-        final packed = ['packing', 'out_for_delivery', 'delivered'].contains(server);
-        final outForDelivery =
-            ['out_for_delivery', 'delivered'].contains(server);
+        final confirmed = [
+          'confirmed',
+          'packing',
+          'out_for_delivery',
+          'delivered'
+        ].contains(server);
+        final packed =
+            ['packing', 'out_for_delivery', 'delivered'].contains(server);
         final delivered = server == 'delivered';
         return ListView(
           padding: const EdgeInsets.fromLTRB(
@@ -330,7 +401,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                 const SizedBox(height: 4),
                 Text(formatOrderDate(order.createdAt), style: AppText.caption),
                 const SizedBox(height: AppSpace.sm),
-                StatusChip(status: order.status),
+                StatusChip(status: order.displayStatus),
               ],
             ),
             const SizedBox(height: AppSpace.lg),
@@ -363,8 +434,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                               ? const SizedBox(
                                   width: 14,
                                   height: 14,
-                                  child: CircularProgressIndicator(
-                                      strokeWidth: 2))
+                                  child:
+                                      CircularProgressIndicator(strokeWidth: 2))
                               : const Icon(Icons.refresh_rounded, size: 17),
                           label: const Text('Refresh'),
                         ),
@@ -378,10 +449,12 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                     last: false,
                   ),
                   _JourneyStep(
-                    title: confirmed ? 'Confirmed by us' : 'We confirm on WhatsApp',
+                    title: confirmed
+                        ? 'Confirmed by us'
+                        : 'We will confirm your order',
                     subtitle: confirmed
                         ? 'Confirmed by the company'
-                        : 'We check your order and confirm it with you on WhatsApp.',
+                        : 'We check your order and confirm it with you.',
                     done: confirmed,
                     last: false,
                   ),
@@ -394,16 +467,6 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                     last: false,
                   ),
                   _JourneyStep(
-                    title: outForDelivery
-                        ? 'Out for delivery'
-                        : 'Delivery to your home',
-                    subtitle: outForDelivery
-                        ? 'On the way to your address'
-                        : 'Delivery is FREE.',
-                    done: outForDelivery,
-                    last: false,
-                  ),
-                  _JourneyStep(
                     title: delivered ? 'Delivered' : 'Delivered to you',
                     subtitle: delivered
                         ? 'Handed over at your address'
@@ -413,7 +476,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   ),
                   const SizedBox(height: AppSpace.sm),
                   const Text(
-                    'Only steps that have actually happened are marked. There is no live tracking — we update you on WhatsApp.',
+                    'Only steps that have actually happened are marked.',
                     style: AppText.caption,
                   ),
                 ],
@@ -454,11 +517,13 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   ),
                   _billRow('Subtotal', formatInr(order.subtotal)),
                   const SizedBox(height: AppSpace.sm),
-                  _billRow('Delivery',
-                      order.deliveryFee == 0 ? 'FREE' : formatInr(order.deliveryFee),
-                      valueColor: order.deliveryFee == 0
-                          ? AppColors.success
-                          : null),
+                  _billRow(
+                      'Delivery',
+                      order.deliveryFee == 0
+                          ? 'FREE'
+                          : formatInr(order.deliveryFee),
+                      valueColor:
+                          order.deliveryFee == 0 ? AppColors.success : null),
                   const Padding(
                     padding: EdgeInsets.symmetric(vertical: AppSpace.md),
                     child: Divider(),
@@ -511,7 +576,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                     order.paymentMethod == PaymentMethod.upi
                         ? (order.serverPaymentStatus == 'verified'
                             ? 'Payment verified by the company.'
-                            : 'Payment verification pending — we check the UTR against the amount, then confirm on WhatsApp. The app never marks a payment as done by itself.')
+                            : 'Payment verification pending — we check your payment screenshot, then confirm. The app never marks a payment as done by itself.')
                         : 'Pay cash when your order arrives.',
                     style: AppText.caption,
                   ),
@@ -534,31 +599,17 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   child: Text(
                     order.isServerSaved
                         ? 'Saved in the Mahidhara Farms system${order.serverOrderStatus != null ? ' · ${orderStatusLabel(order.serverOrderStatus)}' : ''}'
-                        : 'Saved on this phone · sending it on WhatsApp is how we receive it',
-                    style: AppText.caption.copyWith(color: AppColors.textPrimary),
+                        : 'Saved on this phone. Please call customer support so we can confirm it.',
+                    style:
+                        AppText.caption.copyWith(color: AppColors.textPrimary),
                   ),
                 ),
               ],
             ),
             const SizedBox(height: AppSpace.xl),
-            PressScale(
-              child: FilledButton.icon(
-                onPressed: () => showMessageSheet(
-                  context,
-                  title: 'Message us about this order',
-                  message: WhatsAppService.buildGeneralMessage(
-                      'I have a question about my order ${order.id} '
-                      '(${formatInr(order.total)}, ${order.status}).'),
-                  whatsappLabel: 'Open WhatsApp',
-                ),
-                icon: const Icon(Icons.chat_rounded, size: 19),
-                label: const Text('Message us on WhatsApp'),
-                style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.whatsapp,
-                  foregroundColor: AppColors.onDark,
-                ),
-              ),
-            ),
+            const SupportHelpBlock(),
+            const SizedBox(height: AppSpace.md),
+            WithdrawOrderButton(order: order),
             const SizedBox(height: AppSpace.md),
             OutlinedButton.icon(
               onPressed: () {
@@ -576,17 +627,6 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
               icon: const Icon(Icons.replay_rounded, size: 19),
               label: const Text('Reorder these items'),
             ),
-            const SizedBox(height: AppSpace.md),
-            OutlinedButton.icon(
-              onPressed: () => showMessageSheet(
-                context,
-                title: 'Order details',
-                message: WhatsAppService.buildOrderMessage(order),
-                whatsappLabel: 'Resend on WhatsApp',
-              ),
-              icon: const Icon(Icons.description_outlined, size: 19),
-              label: const Text('View or resend order text'),
-            ),
           ],
         );
       }),
@@ -598,8 +638,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     return Row(
       children: [
         Expanded(
-          child: Text(label,
-              style: bold ? AppText.label : AppText.bodyMuted),
+          child: Text(label, style: bold ? AppText.label : AppText.bodyMuted),
         ),
         Text(value,
             style: bold
@@ -719,8 +758,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
     // F7: checkout edits must reach this tab; never show stale data.
     _profileWorker = ever(controller.profile, (CustomerProfile v) {
       if (!mounted) return;
-      _name.text = v.name; _phone.text = v.phone;
-      _address.text = v.address; _pincode.text = v.pincode;
+      _name.text = v.name;
+      _phone.text = v.phone;
+      _address.text = v.address;
+      _pincode.text = v.pincode;
       _landmark.text = v.landmark;
     });
   }
@@ -778,9 +819,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   const SizedBox(height: AppSpace.lg),
                   Text('Seed to plate,\nfarmer to home.',
                       style: AppText.title.copyWith(
-                          color: AppColors.onDark,
-                          fontSize: 24,
-                          height: 1.1)),
+                          color: AppColors.onDark, fontSize: 24, height: 1.1)),
                   const SizedBox(height: AppSpace.sm),
                   const Text(
                     'Mahidhara Farmers Producer Company Limited · Hyderabad',
@@ -905,7 +944,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   _tile(
                     Icons.help_outline_rounded,
                     'Help & FAQ',
-                    'Delivery, UPI, COD and orders',
+                    'Delivery, UPI, Cash on Delivery and orders',
                     () => Navigator.of(context)
                         .push(appRoute(const HelpScreen())),
                   ),
@@ -923,24 +962,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     'Terms & Privacy',
                     'Orders, payments and your data',
                     () => Navigator.of(context).push(appRoute(InfoScreen(
-                          title: 'Terms & Privacy',
-                          body: termsBodyText(),
-                        ))),
+                      title: 'Terms & Privacy',
+                      body: termsBodyText(),
+                    ))),
                   ),
                   const Divider(height: 1, indent: 68),
                   _tile(
-                    Icons.chat_bubble_outline_rounded,
-                    'Contact on WhatsApp',
-                    AppConfig.whatsappConfigured
-                        ? 'Chat with the company'
-                        : 'Number to be set by the company',
-                    () => showMessageSheet(
-                      context,
-                      title: 'Chat with us',
-                      message: WhatsAppService.buildGeneralMessage(
-                          'I need help with my order.'),
-                      whatsappLabel: 'Open WhatsApp',
-                    ),
+                    Icons.support_agent_rounded,
+                    'Customer Support',
+                    'Call or WhatsApp our support team',
+                    () => Get.find<AppController>().tabIndex.value = 4,
                   ),
                 ],
               ),
@@ -999,7 +1030,8 @@ class _CatalogueCard extends StatelessWidget {
       final source = controller.catalogueSource.value;
       final detail = switch (source) {
         'Live catalogue' => 'Latest published prices and settings.',
-        'Saved catalogue' => 'Saved on this phone — updates when you open the app.',
+        'Saved catalogue' =>
+          'Saved on this phone — updates when you open the app.',
         _ => 'Bundled with the app — works without internet.',
       };
       final icon = switch (source) {
@@ -1030,7 +1062,8 @@ class _CatalogueCard extends StatelessWidget {
                   Text(source, style: AppText.label.copyWith(fontSize: 15)),
                   const SizedBox(height: 3),
                   Text(detail,
-                      style: AppText.caption.copyWith(fontWeight: FontWeight.w500)),
+                      style: AppText.caption
+                          .copyWith(fontWeight: FontWeight.w500)),
                 ],
               ),
             ),
@@ -1144,7 +1177,8 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
                       },
                       iconSize: 34,
                       icon: AnimatedScale(
-                        scale: i <= _rating && !reducedMotion(context) ? 1.1 : 1,
+                        scale:
+                            i <= _rating && !reducedMotion(context) ? 1.1 : 1,
                         duration: motionOf(context, AppMotion.quick),
                         curve: Curves.easeOutBack,
                         child: Icon(
@@ -1164,8 +1198,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
                     child: AnimatedSwitcher(
                       duration: motionOf(context, AppMotion.quick),
                       child: Text('$_rating/5',
-                          key: ValueKey(_rating),
-                          style: AppText.label),
+                          key: ValueKey(_rating), style: AppText.label),
                     ),
                   ),
               ],
@@ -1266,9 +1299,8 @@ class _ChoicePill extends StatelessWidget {
               child: Text(label,
                   style: AppText.label.copyWith(
                       fontSize: 13.5,
-                      color: selected
-                          ? AppColors.onDark
-                          : AppColors.textPrimary)),
+                      color:
+                          selected ? AppColors.onDark : AppColors.textPrimary)),
             ),
           ),
         ),
@@ -1328,7 +1360,7 @@ class HelpScreen extends StatelessWidget {
     final faqs = <(String, String)>[
       (
         'How do I place an order?',
-        'Browse or search for a product, choose a pack size, add it to your cart and go to checkout. Enter your name, mobile number and address, choose UPI or Cash on Delivery, and place the order. WhatsApp then opens with your order filled in — tap Send there so we receive it.'
+        'Browse or search for a product, choose a pack size, add it to your cart and go to checkout. Enter your name, mobile number and address, choose UPI or Cash on Delivery, and place the order. Your order is saved and we confirm it. You can withdraw it from the Orders tab before packing starts.'
       ),
       (
         'What does delivery cost?',
@@ -1336,15 +1368,15 @@ class HelpScreen extends StatelessWidget {
       ),
       (
         'How does UPI payment work?',
-        'The app shows a QR code with the exact amount and your Order ID as the payment note, and a button that opens your UPI app. After paying, attach your payment screenshot. Your order stays “Payment Verification Pending” until our team checks it and confirms on WhatsApp. The app never marks a payment as done by itself.'
+        'The app shows a QR code with the exact amount and your Order ID as the payment note, and a button that opens your UPI app. After paying, attach your payment screenshot. Your order stays “Payment Verification Pending” until our team checks it and confirms your order. The app never marks a payment as done by itself.'
       ),
       (
         'Can I pay cash?',
-        'Yes. Choose Cash on Delivery at checkout. The order is placed with the status “Order Placed — COD, confirmation pending” and you pay cash when the order arrives.'
+        'Yes. Choose Cash on Delivery at checkout. You pay cash when the order arrives. Delivery is FREE.'
       ),
       (
         'Where is my order?',
-        'Open the Orders tab. You will see only the steps that have actually happened — order placed, confirmed by us, packed, out for delivery, delivered. There is no live tracking; we confirm and update you on WhatsApp.'
+        'Open the Orders tab. You will see only the steps that have actually happened — order placed, confirmed by us, packed, out for delivery, delivered. There is no live tracking. For any help, use the Support tab.'
       ),
       (
         'Do I need an account?',
@@ -1356,7 +1388,7 @@ class HelpScreen extends StatelessWidget {
       ),
       (
         'Why can’t I open WhatsApp from the app?',
-        'The company WhatsApp number may still be a placeholder, or WhatsApp may not be installed on this phone. The app then shows the full order text with Copy and Share instead of opening a broken link.'
+        'WhatsApp may not be installed on this phone. You can always call the support numbers shown in the Support tab.'
       ),
       (
         'How do I change my saved address?',
@@ -1369,7 +1401,8 @@ class HelpScreen extends StatelessWidget {
     ];
     return Scaffold(
       backgroundColor: AppColors.ice,
-      appBar: AppBar(leading: const AppBackButton(), title: const Text('Help & FAQ')),
+      appBar: AppBar(
+          leading: const AppBackButton(), title: const Text('Help & FAQ')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(
             AppSpace.page, AppSpace.md, AppSpace.page, AppSpace.xxxl),
@@ -1423,7 +1456,8 @@ class AboutScreen extends StatelessWidget {
     ];
     return Scaffold(
       backgroundColor: AppColors.ice,
-      appBar: AppBar(leading: const AppBackButton(), title: const Text('About')),
+      appBar:
+          AppBar(leading: const AppBackButton(), title: const Text('About')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(
             AppSpace.page, AppSpace.sm, AppSpace.page, AppSpace.xxxl),
@@ -1501,7 +1535,7 @@ class AboutScreen extends StatelessWidget {
                 ),
                 SizedBox(height: AppSpace.md),
                 Text(
-                  'Orders are placed in this app and confirmed on WhatsApp. You can pay by UPI or Cash on Delivery. Biyyam (rice) pack sizes and prices are still to be confirmed by the company.',
+                  'Orders are placed in this app and we confirm every order. You can pay by UPI or Cash on Delivery. Delivery is FREE.',
                   style: AppText.body,
                 ),
               ],
@@ -1515,12 +1549,13 @@ class AboutScreen extends StatelessWidget {
               children: [
                 const Text('Reach us', style: AppText.label),
                 const SizedBox(height: AppSpace.md),
-                _contactRow(Icons.location_on_outlined, AppConfig.companyAddress),
+                _contactRow(
+                    Icons.location_on_outlined, AppConfig.companyAddress),
                 _contactRow(Icons.schedule_outlined, AppConfig.supportTimings),
                 _contactRow(Icons.mail_outline_rounded, AppConfig.email),
                 _contactRow(Icons.language_rounded, AppConfig.website),
-                _contactRow(Icons.local_shipping_outlined,
-                    AppConfig.deliveryAreas),
+                _contactRow(
+                    Icons.local_shipping_outlined, AppConfig.deliveryAreas),
                 _contactRow(Icons.verified_outlined, AppConfig.fssaiLicence),
                 const SizedBox(height: AppSpace.sm),
                 OutlinedButton.icon(
@@ -1568,8 +1603,8 @@ String aboutBodyText() =>
     'selling directly to consumers, eliminating middlemen. '
     'Seed to plate: cold-pressed oils and natural products, '
     'unadulterated, colour-free and chemical-free.\n\n'
-    'Order in the app, pay by UPI or Cash on Delivery, and send the '
-    'order to us on WhatsApp. We confirm every order on WhatsApp.\n\n'
+    'Order in the app and pay by UPI or Cash on Delivery. We confirm '
+    'every order. For help, call or WhatsApp customer support.\n\n'
     '${AppConfig.companyAddress}\n'
     '${AppConfig.supportTimings}\n'
     '${AppConfig.email}\n'
@@ -1580,12 +1615,11 @@ String aboutBodyText() =>
 /// Terms & privacy text (single source; final legal text to be added
 /// by the company before launch).
 String termsBodyText() =>
-    'Orders: an order is confirmed only after the company confirms it '
-    'on WhatsApp. UPI payments are verified against the UTR shared by '
+    'Orders: an order is confirmed only after the company confirms it. '
+    'UPI payments are verified against the payment screenshot shared by '
     'the customer; until then the payment status stays "Payment '
     'Verification Pending".\n\n'
     'Delivery: FREE. Cash on '
     'Delivery orders are paid when the order arrives.\n\n'
     'Privacy: your name, phone, address and orders are stored on your '
-    'phone and shared with the company only through the WhatsApp '
-    'message you send (and the company system, when connected).';
+    'phone and shared with the company system when you place an order.';

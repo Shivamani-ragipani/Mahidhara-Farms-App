@@ -38,6 +38,7 @@ class AppController extends GetxController {
   final RxBool syncing = false.obs;
 
   bool get supabaseConfigured => AppConfig.supabaseConfigured;
+
   /// Test seam: unit tests disable server orders (no network).
   bool useServerOrders = true;
 
@@ -89,6 +90,11 @@ class AppController extends GetxController {
     AppConfig.remoteWhatsappNumber = remote.whatsappNumber;
     AppConfig.remoteOperationsWhatsappNumber = remote.operationsWhatsappNumber;
     AppConfig.remoteUpiId = remote.upiId;
+    AppConfig.remoteSupport1Name = remote.support1Name;
+    AppConfig.remoteSupport1Number = remote.support1Number;
+    AppConfig.remoteSupport2Name = remote.support2Name;
+    AppConfig.remoteSupport2Number = remote.support2Number;
+    AppConfig.remoteSupportTimings = remote.supportTimings;
   }
 
   /// Fetches live catalogue/settings when Supabase is configured.
@@ -152,7 +158,8 @@ class AppController extends GetxController {
 
   /// True when the cart includes a product whose price is still a
   /// placeholder (Biyyam) — shown honestly in the cart summary.
-  bool get cartHasPricePending => cart.any((i) => lookupProduct(i.productId)?.pricePending ?? false);
+  bool get cartHasPricePending =>
+      cart.any((i) => lookupProduct(i.productId)?.pricePending ?? false);
 
   CartItem? cartItemFor(String productId, String packLabel) {
     for (final i in cart) {
@@ -235,7 +242,7 @@ class AppController extends GetxController {
   // ---------- Orders ----------
   /// Creates the order, saves it on device and clears the cart.
   /// UPI orders are saved as "Payment Verification Pending" — never
-  /// auto-marked paid. The company verifies the UTR on WhatsApp.
+  /// auto-marked paid. The company verifies the payment screenshot.
   /// Reserves an Order ID before UPI payment so the QR/payment note can
   /// carry it. Abandoning payment just leaves a gap in the sequence.
   Future<String> reserveOrderId() async {
@@ -246,7 +253,9 @@ class AppController extends GetxController {
   bool _placingOrder = false;
   String? _pendingRequestId;
   String get pendingRequestId => _pendingRequestId ??= newRequestId();
-  String get _cartHash => cart.map((i) => '${i.productId}|${i.packLabel}|${i.qty}').join(';');
+  String get _cartHash =>
+      cart.map((i) => '${i.productId}|${i.packLabel}|${i.qty}').join(';');
+
   /// F2/F3: request id persisted with cart hash; cart change = new id.
   Future<String> persistedRequestId() async {
     final prefs = await SharedPreferences.getInstance();
@@ -260,23 +269,33 @@ class AppController extends GetxController {
     await prefs.setString('pending_cart_hash', _cartHash);
     return _pendingRequestId = id;
   }
+
   Future<void> _clearPersistedRequestId() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove('pending_request_id');
     await prefs.remove('pending_cart_hash');
   }
+
   static String newRequestId() {
     final r = Random.secure();
     final b = List<int>.generate(16, (_) => r.nextInt(256));
-    b[6] = (b[6] & 0x0f) | 0x40; b[8] = (b[8] & 0x3f) | 0x80;
+    b[6] = (b[6] & 0x0f) | 0x40;
+    b[8] = (b[8] & 0x3f) | 0x80;
     String h(int i) => b[i].toRadixString(16).padLeft(2, '0');
     return '${h(0)}${h(1)}${h(2)}${h(3)}-${h(4)}${h(5)}-${h(6)}${h(7)}-'
         '${h(8)}${h(9)}-${h(10)}${h(11)}${h(12)}${h(13)}${h(14)}${h(15)}';
   }
 
   /// F1: server quote first — QR code/total come from the server.
-  Future<Map<String, dynamic>?> quoteUpi() => SupabaseService.instance.quoteOrder(
-        cart.map((i) => {'product_slug': i.productId, 'pack_label': i.packLabel, 'quantity': i.qty}).toList(),
+  Future<Map<String, dynamic>?> quoteUpi() =>
+      SupabaseService.instance.quoteOrder(
+        cart
+            .map((i) => {
+                  'product_slug': i.productId,
+                  'pack_label': i.packLabel,
+                  'quantity': i.qty
+                })
+            .toList(),
         'upi',
       );
 
@@ -434,6 +453,41 @@ class AppController extends GetxController {
     return true;
   }
 
+  /// True while the customer may still withdraw this order in the app
+  /// (placed or confirmed, not yet packing/delivered/cancelled).
+  bool canWithdraw(Order order) {
+    final s = order.serverOrderStatus;
+    if (s == 'cancelled' || order.status == 'Withdrawn') return false;
+    return s == null || s == 'placed' || s == 'confirmed';
+  }
+
+  /// Withdraws (cancels) the customer's own order. Server orders go
+  /// through customer_withdraw_order (code + phone); a local-only order
+  /// is marked withdrawn on this phone. Returns null on success, else
+  /// a friendly error to show. The order is only marked withdrawn
+  /// after the server confirms — never fake it.
+  Future<String?> withdrawOrder(Order order) async {
+    if (!canWithdraw(order)) {
+      return 'This order is already being packed or delivered. '
+          'Please call customer support to cancel.';
+    }
+    if (order.isServerSaved && supabaseConfigured && useServerOrders) {
+      final (row, error) = await SupabaseService.instance
+          .withdrawOrder(order.id, order.customer.phone);
+      if (row == null) return error ?? 'Could not withdraw this order.';
+    }
+    final index = orders.indexWhere((o) => o.id == order.id);
+    if (index >= 0) {
+      orders[index] = orders[index].copyWith(
+        status: 'Withdrawn',
+        serverOrderStatus: 'cancelled',
+      );
+      orders.refresh();
+      await store.saveOrders(orders.toList());
+    }
+    return null;
+  }
+
   /// Adds a past order's items back to the cart at current prices.
   /// Returns how many lines could not be matched to the catalogue.
   int reorder(Order order) {
@@ -492,7 +546,6 @@ class AppController extends GetxController {
   }
 }
 
-
 /// Server rejected the order; message is safe to show the customer.
 class OrderRejectedException implements Exception {
   const OrderRejectedException(this.message);
@@ -501,9 +554,9 @@ class OrderRejectedException implements Exception {
   String toString() => message;
 }
 
-
 class OrderNotSubmittedException implements Exception {
   const OrderNotSubmittedException(this.message);
   final String message;
-  @override String toString() => message;
+  @override
+  String toString() => message;
 }

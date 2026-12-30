@@ -1,12 +1,11 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
+import '../config/app_config.dart';
 import '../controllers/app_controller.dart';
-import '../data/catalog.dart';
 import '../services/services.dart';
 import '../theme/app_theme.dart';
 import '../widgets/widgets.dart';
@@ -53,71 +52,78 @@ class _HomeScreenState extends State<HomeScreen> {
         slivers: [
           SliverAppBar(
             pinned: true,
-            expandedHeight: 248,
-            backgroundColor: AppColors.ink,
-            foregroundColor: AppColors.onDark,
+            backgroundColor: AppColors.paper,
+            foregroundColor: AppColors.textPrimary,
             surfaceTintColor: Colors.transparent,
             elevation: 0,
             scrolledUnderElevation: 0,
-            systemOverlayStyle: SystemUiOverlayStyle.light,
+            systemOverlayStyle: SystemUiOverlayStyle.dark,
             automaticallyImplyLeading: false,
-            actions: [
-              CircleIconButton(
-                icon: Icons.chat_bubble_outline_rounded,
-                tooltip: 'Chat on WhatsApp',
-                onDark: true,
-                onPressed: () => showMessageSheet(
-                  context,
-                  title: 'Chat with us',
-                  message: WhatsAppService.buildGeneralMessage(
-                      'I have a question about your products.'),
-                  whatsappLabel: 'Open WhatsApp',
+            titleSpacing: AppSpace.page,
+            title: const Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                BrandMark(size: 40),
+                SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    'Mahidhara Farms',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: 'BricolageGrotesque',
+                      fontWeight: FontWeight.w800,
+                      fontSize: 18,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
                 ),
-              ),
-              const SizedBox(width: AppSpace.sm),
+              ],
+            ),
+            actions: [
+              if (AppConfig.supportContacts.isNotEmpty) ...[
+                CircleIconButton(
+                  icon: Icons.chat_rounded,
+                  tooltip: 'WhatsApp customer support',
+                  iconColor: AppColors.whatsapp,
+                  onPressed: () => WhatsAppService.openWhatsAppChat(
+                      AppConfig.supportContacts.first.number),
+                ),
+                const SizedBox(width: 6),
+                CircleIconButton(
+                  icon: Icons.call_rounded,
+                  tooltip: 'Call customer support',
+                  iconColor: AppColors.blueDark,
+                  onPressed: () => WhatsAppService.callNumber(
+                      AppConfig.supportContacts.first.number),
+                ),
+                const SizedBox(width: 6),
+              ],
               CircleIconButton(
                 icon: Icons.shopping_bag_outlined,
                 tooltip: 'View cart',
-                onDark: true,
                 onPressed: () => controller.tabIndex.value = 2,
                 badgeChild: const CartBadge(
-                  onDark: true,
                   child: Icon(Icons.shopping_bag_outlined,
-                      size: 22, color: AppColors.onDark),
+                      size: 22, color: AppColors.textPrimary),
                 ),
               ),
-              const SizedBox(width: AppSpace.lg),
+              const SizedBox(width: 6),
+              CircleIconButton(
+                icon: Icons.person_rounded,
+                tooltip: 'Profile',
+                iconColor: AppColors.blueDark,
+                onPressed: () => controller.tabIndex.value = 5,
+              ),
+              const SizedBox(width: AppSpace.page),
             ],
-            flexibleSpace: LayoutBuilder(
-              builder: (context, constraints) {
-                final top = MediaQuery.paddingOf(context).top;
-                final range = 248.0 - kToolbarHeight - top;
-                final t = range <= 0
-                    ? 1.0
-                    : ((constraints.maxHeight - kToolbarHeight - top) / range)
-                        .clamp(0.0, 1.0);
-                // Hero copy and still-life fade away as the bar collapses,
-                // leaving a clean ink toolbar with only the wordmark.
-                final contentOpacity = ((t - 0.10) / 0.50).clamp(0.0, 1.0);
-                return FlexibleSpaceBar(
-                  collapseMode: CollapseMode.parallax,
-                  expandedTitleScale: 1,
-                  titlePadding:
-                      const EdgeInsets.only(left: AppSpace.lg, bottom: 14),
-                  title: const LeafLogo(height: 22, light: true),
-                  background: _HeroBackdrop(contentOpacity: contentOpacity),
-                );
-              },
-            ),
           ),
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                  AppSpace.page, AppSpace.lg, AppSpace.page, 0),
-              child: AppSearchField(controller: controller),
-            ),
+          // Search bar stays at the top while scrolling.
+          SliverPersistentHeader(
+            pinned: true,
+            delegate: _SearchHeaderDelegate(controller: controller),
           ),
-          const SliverToBoxAdapter(child: _StoryCarousel()),
+          const SliverToBoxAdapter(child: _BannerCarousel()),
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.only(top: AppSpace.lg),
@@ -244,298 +250,106 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
-/// Floating seed particles + layered product shots in the collapsing hero.
-class _HeroBackdrop extends StatefulWidget {
-  final double contentOpacity;
-  const _HeroBackdrop({this.contentOpacity = 1});
-
+/// Pinned search bar under the app bar (always at the top).
+class _SearchHeaderDelegate extends SliverPersistentHeaderDelegate {
+  final AppController controller;
+  const _SearchHeaderDelegate({required this.controller});
   @override
-  State<_HeroBackdrop> createState() => _HeroBackdropState();
-}
-
-class _HeroBackdropState extends State<_HeroBackdrop>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _drift = AnimationController(
-    vsync: this,
-    duration: const Duration(seconds: 11),
-  );
-
+  double get minExtent => 72;
   @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && !reducedMotion(context)) _drift.repeat();
-    });
-  }
-
+  double get maxExtent => 72;
   @override
-  void dispose() {
-    _drift.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final width = MediaQuery.sizeOf(context).width;
-    final compact = width < 370;
-    final dpr = MediaQuery.devicePixelRatioOf(context);
-    // The hero is a fixed-height display billboard; clamp its text scaling
-    // so large accessibility fonts never collide with the wordmark.
-    return MediaQuery.withClampedTextScaling(
-      maxScaleFactor: 1.12,
-      child: DecoratedBox(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [AppColors.paper, AppColors.iceDeep],
-        ),
-      ),
-      child: Opacity(
-        opacity: widget.contentOpacity,
-        child: Stack(
-        fit: StackFit.expand,
-        children: [
-          RepaintBoundary(
-            child: AnimatedBuilder(
-              animation: _drift,
-              builder: (context, _) => CustomPaint(
-                painter: _SeedDriftPainter(
-                  t: reducedMotion(context) ? 0 : _drift.value,
-                ),
-              ),
-            ),
-          ),
-          Positioned(
-            left: AppSpace.page,
-            top: compact ? 62 : 68,
-            right: compact ? 108 : 136,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('FARMER-OWNED · HYDERABAD',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppText.overline.copyWith(color: AppColors.blue)),
-                const SizedBox(height: 6),
-                Text(
-                  'Empowering\nFarmers.',
-                  style: AppText.displayHero.copyWith(
-                    color: AppColors.textPrimary,
-                    fontSize: compact ? 23 : 27,
-                    height: 1.05,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'For Global Health — cold-pressed oils and farm staples, seed to plate.',
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontFamily: 'Manrope',
-                    fontFamilyFallback: const ['NotoSansTelugu'],
-                    color: AppColors.textSecondary,
-                    fontSize: compact ? 11.5 : 12.5,
-                    height: 1.4,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          // Product still-life: one large bottle, one small combo card.
-          Positioned(
-            right: compact ? 2 : 8,
-            top: compact ? 72 : 60,
-            child: SizedBox(
-              width: compact ? 100 : 118,
-              height: compact ? 132 : 148,
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  Positioned(
-                    right: 0,
-                    bottom: 0,
-                    child: Transform.rotate(
-                      angle: 0.035,
-                      child: Container(
-                        width: compact ? 88 : 104,
-                        height: compact ? 118 : 136,
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(22),
-                          border: Border.all(
-                              color: AppColors.hairlineOnDark, width: 1),
-                          boxShadow: const [
-                            BoxShadow(
-                                color: Color(0x66000000),
-                                blurRadius: 22,
-                                offset: Offset(0, 12)),
-                          ],
-                        ),
-                        clipBehavior: Clip.antiAlias,
-                        child: Image.asset(
-                          'assets/images/groundnut_oil.jpg',
-                          fit: BoxFit.cover,
-                          cacheWidth: (160 * dpr).round(),
-                          cacheHeight: (220 * dpr).round(),
-                        ),
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    left: 0,
-                    top: 0,
-                    child: Container(
-                      width: compact ? 40 : 46,
-                      height: compact ? 40 : 46,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(color: AppColors.ink, width: 2.5),
-                      ),
-                      clipBehavior: Clip.antiAlias,
-                      child: Image.asset(
-                        'assets/images/oils_combo.jpg',
-                        fit: BoxFit.cover,
-                        cacheWidth: (96 * dpr).round(),
-                        cacheHeight: (96 * dpr).round(),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          // Bottom fade keeps the wordmark legible over the still-life.
-          const Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            height: 58,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [Color(0x0007111F), Color(0xCC07111F)],
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-      ),
-      ),
+  Widget build(BuildContext context, double shrinkOffset, bool overlaps) {
+    return Container(
+      color: AppColors.paper,
+      padding: const EdgeInsets.fromLTRB(
+          AppSpace.page, AppSpace.sm, AppSpace.page, AppSpace.md),
+      child: AppSearchField(controller: controller),
     );
   }
-}
-
-/// Slow drifting seeds behind the hero headline (subtle, same-palette).
-class _SeedDriftPainter extends CustomPainter {
-  final double t;
-  const _SeedDriftPainter({required this.t});
 
   @override
-  void paint(Canvas canvas, Size size) {
-    const seeds = [
-      (0.08, 0.74, 1.0, 0.2),
-      (0.24, 0.40, 0.7, 1.7),
-      (0.42, 0.84, 0.9, 3.1),
-      (0.58, 0.32, 0.6, 4.2),
-      (0.71, 0.66, 1.1, 2.4),
-      (0.86, 0.46, 0.8, 5.3),
-      (0.93, 0.80, 0.6, 0.9),
-      (0.33, 0.22, 0.5, 3.7),
-    ];
-    for (final s in seeds) {
-      final phase = (t + s.$4 / 6.28) % 1.0;
-      final y = (s.$2 - phase * 0.16) * size.height;
-      final x = (s.$1 + math.sin((t + s.$4) * 2 * math.pi) * 0.012) * size.width;
-      final r = s.$3 * 2.4;
-      final opacity = (0.20 + 0.18 * math.sin(phase * math.pi)).clamp(0.0, 1.0);
-      final paint = Paint()
-        ..color = AppColors.sky.withValues(alpha: opacity)
-        ..style = PaintingStyle.fill;
-      canvas.save();
-      canvas.translate(x, y);
-      canvas.rotate(phase * math.pi + s.$4);
-      canvas.drawOval(
-          Rect.fromCenter(center: Offset.zero, width: r * 1.1, height: r * 2), paint);
-      canvas.restore();
-    }
-  }
-
-  @override
-  bool shouldRepaint(_SeedDriftPainter old) => old.t != t;
+  bool shouldRebuild(_SearchHeaderDelegate old) => false;
 }
 
-/// Three honest story cards built from the product range itself.
-class _StoryCarousel extends StatefulWidget {
-  const _StoryCarousel();
-
+/// Slideable header banner: 7 product images, swipe left/right,
+/// dots below, gentle auto-slide that pauses when touched.
+class _BannerCarousel extends StatefulWidget {
+  const _BannerCarousel();
   @override
-  State<_StoryCarousel> createState() => _StoryCarouselState();
+  State<_BannerCarousel> createState() => _BannerCarouselState();
 }
 
-class _StoryCarouselState extends State<_StoryCarousel> {
-  final _pages = PageController(viewportFraction: 0.9);
+class _BannerCarouselState extends State<_BannerCarousel> {
+  final _pages = PageController();
   Timer? _auto;
-  Timer? _resume;
   int _page = 0;
 
-  static const _stories = [
+  static const _banners = [
     (
-      'COLD-PRESSED OILS',
-      'The everyday oil,\ncold-pressed.',
-      'Groundnut, safflower, sesame & sunflower — 1 L from ₹400.',
-      'assets/images/groundnut_oil.jpg',
-      'Oils',
-      'Groundnut Oil'
-    ),
-    (
-      'OILS COMBO',
-      'Three oils.\nOne kitchen.',
-      'Groundnut + sunflower + safflower · 3 × 1 L — ₹1,430.',
       'assets/images/oils_combo.jpg',
-      'Combos',
-      'Oils Combo'
+      'Empowering Farmers',
+      'Cold-pressed oils · Delivery FREE',
+      'oils_combo'
     ),
     (
-      'FROM THE FARM',
-      'Pallilu, karampodi,\nbiyyam.',
-      'Raw peanuts, chilli powder and rice for everyday meals.',
+      'assets/images/groundnut_oil.jpg',
+      'Groundnut Oil',
+      'Cold-pressed · Palli Nune',
+      'groundnut_oil'
+    ),
+    (
+      'assets/images/sesame_oil.jpg',
+      'Sesame Oil',
+      'Cold-pressed · Nuvvula Nune',
+      'sesame_oil'
+    ),
+    (
       'assets/images/pallilu.jpg',
       'Pallilu',
-      'Pallilu'
+      'Raw peanuts from our farmers',
+      'pallilu'
+    ),
+    (
+      'assets/images/karampodi.jpg',
+      'Karampodi',
+      'Red chilli powder, full of flavour',
+      'karampodi'
+    ),
+    (
+      'assets/images/turmeric_powder.jpg',
+      'Turmeric Powder',
+      'From Warangal · Delivery FREE',
+      'turmeric_powder'
+    ),
+    (
+      'assets/images/ragi_powder.jpg',
+      'Ragi Powder',
+      'Healthy ragi flour for the family',
+      'ragi_powder'
     ),
   ];
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _start());
+    WidgetsBinding.instance.addPostFrameCallback((_) => _startAuto());
   }
 
-  void _start() {
+  void _startAuto() {
     _auto?.cancel();
     if (!mounted || reducedMotion(context)) return;
-    _auto = Timer.periodic(const Duration(seconds: 5), (_) {
+    _auto = Timer.periodic(const Duration(seconds: 4), (_) {
       if (!_pages.hasClients) return;
-      final next = (_page + 1) % _stories.length;
+      final next = (_page + 1) % _banners.length;
       _pages.animateToPage(next,
           duration: motionOf(context, AppMotion.slow), curve: AppMotion.enter);
     });
   }
 
-  void _pause() {
-    _auto?.cancel();
-    _resume?.cancel();
-    _resume = Timer(const Duration(seconds: 6), _start);
-  }
-
   @override
   void dispose() {
     _auto?.cancel();
-    _resume?.cancel();
     _pages.dispose();
     super.dispose();
   }
@@ -543,74 +357,117 @@ class _StoryCarouselState extends State<_StoryCarousel> {
   @override
   Widget build(BuildContext context) {
     final controller = Get.find<AppController>();
-    final ts = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.5);
-    final cardHeight = 132 + 58 * (ts - 1);
+    final width = MediaQuery.sizeOf(context).width;
+    final height = (width * 0.52).clamp(180.0, 240.0);
     return Column(
       children: [
-        const SizedBox(height: AppSpace.md),
         SizedBox(
-          height: cardHeight,
+          height: height,
           child: Listener(
-            onPointerDown: (_) => _pause(),
+            onPointerDown: (_) => _auto?.cancel(),
+            onPointerUp: (_) => _startAuto(),
             child: PageView.builder(
               controller: _pages,
-              itemCount: _stories.length,
+              itemCount: _banners.length,
               onPageChanged: (i) => setState(() => _page = i),
               itemBuilder: (context, i) {
-                final s = _stories[i];
+                final b = _banners[i];
                 return Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 5),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: AppSpace.page),
                   child: PressScale(
-                    child: SurfaceCard(
-                      padding: const EdgeInsets.all(AppSpace.md),
-                      radius: AppRadius.lg,
-                      onTap: () {
-                        HapticFeedback.selectionClick();
-                        controller.category.value = s.$5;
-                        final product = productById(s.$6);
-                        if (product != null) {
-                          Navigator.of(context).push(
-                              appRoute(ProductDetailScreen(product: product)));
-                        }
-                      },
-                      child: Row(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(AppRadius.lg),
+                      child: Stack(
+                        fit: StackFit.expand,
                         children: [
-                          Expanded(
+                          Image.asset(b.$1, fit: BoxFit.cover, cacheWidth: 900),
+                          const DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: [
+                                  Color(0x00000000),
+                                  Color(0xB30B2E13),
+                                ],
+                                stops: [0.45, 1.0],
+                              ),
+                            ),
+                          ),
+                          Positioned(
+                            left: AppSpace.lg,
+                            right: AppSpace.lg,
+                            bottom: AppSpace.lg,
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisAlignment: MainAxisAlignment.center,
+                              mainAxisSize: MainAxisSize.min,
                               children: [
-                                Text(s.$1,
+                                Text(b.$2,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: AppText.overline
-                                        .copyWith(color: AppColors.blueDark)),
-                                const SizedBox(height: 4),
-                                Text(s.$2,
-                                    maxLines: 2,
+                                    style: const TextStyle(
+                                      fontFamily: 'BricolageGrotesque',
+                                      fontSize: 24,
+                                      fontWeight: FontWeight.w800,
+                                      color: Colors.white,
+                                    )),
+                                const SizedBox(height: 2),
+                                Text(b.$3,
+                                    maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: AppText.subsection.copyWith(
-                                        fontFamily: 'BricolageGrotesque',
-                                        fontSize: 17,
-                                        height: 1.12)),
-                                const SizedBox(height: 5),
-                                Text(s.$3,
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: AppText.caption.copyWith(
-                                        fontSize: 11.5, height: 1.35)),
+                                    style: const TextStyle(
+                                      fontFamily: 'Manrope',
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: Color(0xFFDFF2E2),
+                                    )),
                               ],
                             ),
                           ),
-                          const SizedBox(width: AppSpace.sm),
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(AppRadius.md),
-                            child: Image.asset(s.$4,
-                                width: 96,
-                                height: 106,
-                                fit: BoxFit.cover,
-                                cacheWidth: 240,
-                                cacheHeight: 260),
+                          Positioned(
+                            right: AppSpace.md,
+                            top: AppSpace.md,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 12, vertical: 7),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius:
+                                    BorderRadius.circular(AppRadius.pill),
+                              ),
+                              child: const Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text('See product',
+                                      style: TextStyle(
+                                        fontFamily: 'Manrope',
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w800,
+                                        color: Color(0xFF14532D),
+                                      )),
+                                  SizedBox(width: 2),
+                                  Icon(Icons.arrow_forward_rounded,
+                                      size: 15, color: Color(0xFF14532D)),
+                                ],
+                              ),
+                            ),
+                          ),
+                          Positioned.fill(
+                            child: Material(
+                              color: Colors.transparent,
+                              child: InkWell(
+                                onTap: () {
+                                  HapticFeedback.selectionClick();
+                                  final product =
+                                      controller.lookupProduct(b.$4);
+                                  if (product != null) {
+                                    Navigator.of(context).push(appRoute(
+                                        ProductDetailScreen(product: product)));
+                                  }
+                                },
+                              ),
+                            ),
                           ),
                         ],
                       ),
@@ -625,20 +482,15 @@ class _StoryCarouselState extends State<_StoryCarousel> {
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            for (var i = 0; i < _stories.length; i++)
-              Semantics(
-                label: 'Story ${i + 1} of ${_stories.length}',
-                selected: _page == i,
-                child: AnimatedContainer(
-                  duration: motionOf(context, AppMotion.standard),
-                  curve: AppMotion.curve,
-                  margin: const EdgeInsets.symmetric(horizontal: 3),
-                  width: _page == i ? 24 : 8,
-                  height: 3,
-                  decoration: BoxDecoration(
-                    color: _page == i ? AppColors.blue : AppColors.hairlineStrong,
-                    borderRadius: BorderRadius.circular(AppRadius.pill),
-                  ),
+            for (var i = 0; i < _banners.length; i++)
+              AnimatedContainer(
+                duration: motionOf(context, AppMotion.standard),
+                margin: const EdgeInsets.symmetric(horizontal: 3),
+                width: i == _page ? 22 : 8,
+                height: 8,
+                decoration: BoxDecoration(
+                  color: i == _page ? AppColors.blue : AppColors.hairlineStrong,
+                  borderRadius: BorderRadius.circular(AppRadius.pill),
                 ),
               ),
           ],
@@ -669,7 +521,7 @@ class _ResultsHeader extends StatelessWidget {
               '$count ${count == 1 ? 'match' : 'matches'} for “$q”${cat == 'All' ? '' : ' in $cat'}';
         } else if (cat == 'All') {
           title = 'Our products';
-          subtitle = '$count products · cold-pressed oils & farm staples';
+          subtitle = '$count natural products · Delivery FREE';
         } else {
           title = cat;
           subtitle = '$count ${count == 1 ? 'product' : 'products'} in $cat';
@@ -726,75 +578,76 @@ class _ComboSpotlight extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                    Text('THE COMBO BOX',
-                        style: AppText.overline
-                            .copyWith(color: AppColors.skyOnDark)),
-                    const SizedBox(height: 6),
-                    Text('Three cold-pressed oils, one carton.',
-                        style: AppText.subsection.copyWith(
-                            fontFamily: 'BricolageGrotesque',
-                            color: AppColors.onDark,
-                            fontSize: 18,
-                            height: 1.15)),
-                    const SizedBox(height: 6),
-                    Text('Groundnut + sunflower + safflower · 3 × 1 L',
-                        style: AppText.caption
-                            .copyWith(color: AppColors.onDarkMuted)),
-                    const SizedBox(height: 10),
-                    Wrap(
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: 8,
-                      runSpacing: 4,
-                      children: [
-                        Text(formatInr(1430),
-                            style: AppText.price.copyWith(
-                                color: AppColors.onDark,
-                                fontSize: 19,
-                                fontFeatures: const [
-                                  FontFeature.tabularFigures()
-                                ])),
-                        Text(formatInr(1860),
-                            style: AppText.caption.copyWith(
-                                color: AppColors.textSecondary,
-                                decoration: TextDecoration.lineThrough)),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 7, vertical: 3),
-                          decoration: BoxDecoration(
-                            color: AppColors.sky,
-                            borderRadius: BorderRadius.circular(AppRadius.pill),
+                      Text('THE COMBO BOX',
+                          style: AppText.overline
+                              .copyWith(color: AppColors.skyOnDark)),
+                      const SizedBox(height: 6),
+                      Text('Three cold-pressed oils, one carton.',
+                          style: AppText.subsection.copyWith(
+                              fontFamily: 'BricolageGrotesque',
+                              color: AppColors.onDark,
+                              fontSize: 18,
+                              height: 1.15)),
+                      const SizedBox(height: 6),
+                      Text('Groundnut + sunflower + safflower · 3 × 1 L',
+                          style: AppText.caption
+                              .copyWith(color: AppColors.onDarkMuted)),
+                      const SizedBox(height: 10),
+                      Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 8,
+                        runSpacing: 4,
+                        children: [
+                          Text(formatInr(1430),
+                              style: AppText.price.copyWith(
+                                  color: AppColors.onDark,
+                                  fontSize: 19,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures()
+                                  ])),
+                          Text(formatInr(1860),
+                              style: AppText.caption.copyWith(
+                                  color: AppColors.textSecondary,
+                                  decoration: TextDecoration.lineThrough)),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 7, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: AppColors.sky,
+                              borderRadius:
+                                  BorderRadius.circular(AppRadius.pill),
+                            ),
+                            child: const Text('23% off',
+                                style: TextStyle(
+                                    fontFamily: 'Manrope',
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: AppColors.ink)),
                           ),
-                          child: const Text('23% off',
-                              style: TextStyle(
-                                  fontFamily: 'Manrope',
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.w800,
-                                  color: AppColors.ink)),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: AppSpace.md),
-                    SizedBox(
-                      height: 48,
-                      child: FilledButton(
-                        onPressed: onSeeCombos,
-                        style: FilledButton.styleFrom(
-                          backgroundColor: AppColors.sky,
-                          foregroundColor: AppColors.ink,
-                          minimumSize: const Size.fromHeight(48),
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14)),
-                        ),
-                        child: const Text('See combos'),
+                        ],
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: AppSpace.md),
+                      SizedBox(
+                        height: 48,
+                        child: FilledButton(
+                          onPressed: onSeeCombos,
+                          style: FilledButton.styleFrom(
+                            backgroundColor: AppColors.sky,
+                            foregroundColor: AppColors.ink,
+                            minimumSize: const Size.fromHeight(48),
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14)),
+                          ),
+                          child: const Text('See combos'),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ),
-          ],
-        ),
+            ],
+          ),
         ),
       ),
     );
@@ -817,11 +670,7 @@ class _WhyStrip extends StatelessWidget {
         'Cold-pressed',
         'Oils pressed cold and fine filtered.'
       ),
-      (
-        Icons.payments_outlined,
-        'UPI or cash',
-        'Pay by UPI or on delivery.'
-      ),
+      (Icons.payments_outlined, 'UPI or cash', 'Pay by UPI or on delivery.'),
     ];
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -846,7 +695,9 @@ class _WhyStrip extends StatelessWidget {
                 const SizedBox(height: 3),
                 Text(items[i].$3,
                     style: AppText.caption.copyWith(
-                        fontSize: 12, height: 1.4, fontWeight: FontWeight.w500)),
+                        fontSize: 12,
+                        height: 1.4,
+                        fontWeight: FontWeight.w500)),
               ],
             ),
           ),
@@ -867,8 +718,8 @@ class _HowItWorks extends StatelessWidget {
         'Choose 1 L, 5 L or combo packs and add them to your cart.'
       ),
       (
-        'Send the order on WhatsApp',
-        'WhatsApp opens with your order filled in. Tap Send there so we receive it.'
+        'Place your order',
+        'Your order is saved and we confirm it. No need to send anything.'
       ),
       (
         'Pay by UPI or cash',
@@ -946,8 +797,8 @@ class _HomeFooter extends StatelessWidget {
           Text(
             'Biyyam (rice) pack prices are still to be confirmed by the company and are shown as indicative.',
             textAlign: TextAlign.center,
-            style: AppText.caption.copyWith(
-                fontSize: 11.5, fontWeight: FontWeight.w500),
+            style: AppText.caption
+                .copyWith(fontSize: 11.5, fontWeight: FontWeight.w500),
           ),
         ],
       ),

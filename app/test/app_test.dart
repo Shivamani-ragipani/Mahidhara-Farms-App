@@ -18,8 +18,8 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('catalogue', () {
-    test('website products: 4 oils, 2 combos, pallilu, karampodi, rice', () {
-      expect(kCatalog.length, 9);
+    test('catalogue: 19 products incl. WhatsApp catalogue additions', () {
+      expect(kCatalog.length, 19);
       expect(
         kCatalog.map((p) => p.id),
         [
@@ -31,11 +31,27 @@ void main() {
           'oils_combo_2',
           'pallilu',
           'karampodi',
+          'turmeric_powder',
+          'sambar_powder',
+          'coriander_powder',
+          'bath_powder',
+          'pink_salt',
+          'wheat_flour',
+          'multigrain_flour',
+          'ragi_powder',
+          'sesame_seeds',
+          'green_grams',
           'biyyam_rice',
         ],
       );
-      expect(kCategories,
-          ['All', 'Oils', 'Combos', 'Pallilu', 'Karampodi', 'Rice']);
+      expect(kCategories, [
+        'All', 'Oils', 'Combos', 'Pallilu', 'Karampodi',
+        'Powders', 'Flours', 'Grains', 'Rice'
+      ]);
+      // WhatsApp catalogue prices (30 Dec 2026)
+      expect(productById('turmeric_powder')!.packs.first.price, 70);
+      expect(productById('green_grams')!.packs.first.price, 160);
+      expect(productById('sesame_seeds')!.packs.first.mrp, 195);
     });
 
     test('website prices and MRPs (mahidharafarms.com)', () {
@@ -433,7 +449,7 @@ void main() {
       expect(paymentStatusLabel('pending_verification'),
           'Payment Verification Pending');
       expect(paymentStatusLabel('verified'), 'Payment Verified');
-      expect(orderStatusLabel('out_for_delivery'), 'Out for Delivery');
+      expect(orderStatusLabel('out_for_delivery'), 'Packing'); // step removed
     });
   });
 
@@ -456,8 +472,9 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 600));
 
-    expect(find.byType(LeafLogo), findsOneWidget);
-    expect(find.text('Groundnut Oil'), findsOneWidget);
+    expect(find.byType(BrandMark), findsWidgets);
+    expect(find.text('Mahidhara Farms'), findsOneWidget);
+    expect(find.text('Groundnut Oil'), findsWidgets);
     expect(find.text('Safflower Oil'), findsOneWidget);
     expect(find.byType(TextField), findsOneWidget);
     expect(find.text('ADD'), findsWidgets);
@@ -500,7 +517,7 @@ void main() {
       await tester.pumpWidget(app(const Scaffold(body: HomeScreen())));
       await tester.pump(const Duration(milliseconds: 700));
       expect(tester.takeException(), isNull);
-      expect(find.text('Groundnut Oil'), findsOneWidget);
+      expect(find.text('Groundnut Oil'), findsWidgets);
       Get.reset();
     });
 
@@ -585,8 +602,11 @@ void main() {
   group('production hardening', () {
     test('UTR normalised to uppercase in payload', () {
       final payload = buildPlaceOrderPayload(
-        customer: CustomerProfile(name: 'Test User', phone: '9876543210',
-            address: '123 Test Street, Hyderabad', pincode: '500001'),
+        customer: CustomerProfile(
+            name: 'Test User',
+            phone: '9876543210',
+            address: '123 Test Street, Hyderabad',
+            pincode: '500001'),
         paymentMethod: PaymentMethod.upi,
         items: const [],
         utr: ' ab12cd34 ',
@@ -596,8 +616,12 @@ void main() {
       expect(payload['p_client_order_code'], 'MF-20261230-0001');
     });
     test('UPI amount reconciliation', () {
-      expect(upiAmountReconciles(localTotalRupees: 449, serverTotalPaise: 44900), isTrue);
-      expect(upiAmountReconciles(localTotalRupees: 449, serverTotalPaise: 40000), isFalse);
+      expect(
+          upiAmountReconciles(localTotalRupees: 449, serverTotalPaise: 44900),
+          isTrue);
+      expect(
+          upiAmountReconciles(localTotalRupees: 449, serverTotalPaise: 40000),
+          isFalse);
     });
     test('place order result types are distinct', () {
       expect(const PlaceOrderRejected('no'), isA<PlaceOrderResult>());
@@ -609,12 +633,76 @@ void main() {
     test('request id is uuid v4 and stable until success', () {
       final c = AppController();
       final id = c.pendingRequestId;
-      expect(id, matches(RegExp(r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$')));
+      expect(
+          id,
+          matches(RegExp(
+              r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$')));
       expect(c.pendingRequestId, id);
     });
     test('friendly error mapping hides raw codes', () {
       expect(friendlyOrderError('RATE_LIMITED'), contains('Too many orders'));
-      expect(friendlyOrderError('SOME_INTERNAL_CODE'), isNot(contains('SOME_INTERNAL')));
+      expect(friendlyOrderError('SOME_INTERNAL_CODE'),
+          isNot(contains('SOME_INTERNAL')));
+    });
+  });
+
+  group('v2.5 withdraw, support, plain words', () {
+    test('old COD status never shows COD to customers', () {
+      final o = Order(
+        id: 'MF-1',
+        createdAt: DateTime(2026, 12, 30),
+        items: const [],
+        subtotal: 225,
+        deliveryFee: 0,
+        total: 225,
+        paymentMethod: PaymentMethod.cod,
+        status: 'Order Placed — COD, confirmation pending',
+        customer: CustomerProfile(name: 'Test', phone: '9876543210'),
+      );
+      expect(o.displayStatus, contains('Cash on Delivery'));
+      expect(o.displayStatus, isNot(contains('COD')));
+    });
+
+    test('support contacts come from database settings, deduped', () {
+      AppConfig.remoteSupport1Name = 'Support One';
+      AppConfig.remoteSupport1Number = '919876543210';
+      AppConfig.remoteSupport2Name = 'Support Two';
+      AppConfig.remoteSupport2Number = '919876543211';
+      final contacts = AppConfig.supportContacts;
+      expect(contacts.length, 2);
+      expect(contacts.first.label, 'Support One');
+      expect(contacts.first.display, '+91 98765 43210');
+      AppConfig.remoteSupport1Name = null;
+      AppConfig.remoteSupport1Number = null;
+      AppConfig.remoteSupport2Name = null;
+      AppConfig.remoteSupport2Number = null;
+    });
+
+    test('withdraw allowed only before packing', () async {
+      SharedPreferences.setMockInitialValues({});
+      final c = AppController();
+      Order mk(String? server) => Order(
+            id: 'MF-2',
+            createdAt: DateTime(2026, 12, 30),
+            items: const [],
+            subtotal: 100,
+            deliveryFee: 0,
+            total: 100,
+            paymentMethod: PaymentMethod.cod,
+            status: 'Order placed — confirmation pending',
+            customer: CustomerProfile(name: 'Test', phone: '9876543210'),
+            serverOrderStatus: server,
+          );
+      expect(c.canWithdraw(mk('placed')), isTrue);
+      expect(c.canWithdraw(mk('confirmed')), isTrue);
+      expect(c.canWithdraw(mk('packing')), isFalse);
+      expect(c.canWithdraw(mk('delivered')), isFalse);
+      expect(c.canWithdraw(mk('cancelled')), isFalse);
+      final local = mk(null);
+      c.orders.assignAll([local]);
+      expect(await c.withdrawOrder(local), isNull);
+      expect(c.orders.first.status, 'Withdrawn');
+      expect(c.orders.first.serverOrderStatus, 'cancelled');
     });
   });
 }

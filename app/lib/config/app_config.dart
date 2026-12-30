@@ -8,8 +8,9 @@ class AppConfig {
   AppConfig._();
 
   static const String companyName = 'Mahidhara Farms';
-  static const String appVersion = '2.4.0';
-  static const String tagline = 'Seed to plate — cold-pressed oils & natural products';
+  static const String appVersion = '2.7.0';
+  static const String tagline =
+      'Seed to plate — cold-pressed oils & natural products';
   static const String legalName =
       'Mahidhara Farmers Producer Company Limited (MFPCL)';
   static const String email = 'mahidharafoods@gmail.com';
@@ -80,6 +81,14 @@ class AppConfig {
   static String? remoteWhatsappNumber;
   static String? remoteOperationsWhatsappNumber;
   static String? remoteUpiId;
+  // Customer-support persons, managed in Supabase app_settings
+  // (support_1_name/number, support_2_name/number). Never hard-code
+  // a support number in the app.
+  static String? remoteSupport1Name;
+  static String? remoteSupport1Number;
+  static String? remoteSupport2Name;
+  static String? remoteSupport2Number;
+  static String? remoteSupportTimings;
 
   // WhatsApp number is managed in Supabase app_settings (owner decision
   // 2026-12-30): a valid remote value wins; env/placeholder is fallback.
@@ -107,4 +116,52 @@ class AppConfig {
   static bool get upiConfigured =>
       RegExp(r'^[\w.\-]{2,}@[a-zA-Z]{2,}').hasMatch(effectiveUpiId) &&
       effectiveUpiId != 'yourupi@bank';
+
+  static bool _validNumber(String? n) =>
+      n != null && RegExp(r'^\d{11,15}$').hasMatch(n);
+
+  /// The two support persons shown in the app. Numbers come from the
+  /// database: support_1/support_2 settings first, then the company
+  /// WhatsApp and operations numbers already in app_settings.
+  static List<SupportContact> get supportContacts {
+    final out = <SupportContact>[];
+    void add(String label, String? number) {
+      if (!_validNumber(number)) return;
+      if (out.any((c) => c.number == number)) return;
+      out.add(SupportContact(
+          label.trim().isEmpty ? 'Customer Support' : label.trim(), number!));
+    }
+
+    add(
+        remoteSupport1Name ?? 'Customer Support',
+        _validNumber(remoteSupport1Number)
+            ? remoteSupport1Number
+            : effectiveWhatsappNumber);
+    add(
+        remoteSupport2Name ?? 'Operations Support',
+        _validNumber(remoteSupport2Number)
+            ? remoteSupport2Number
+            : effectiveOperationsNumber);
+    return out;
+  }
+
+  static String get effectiveSupportTimings =>
+      (remoteSupportTimings != null && remoteSupportTimings!.trim().isNotEmpty)
+          ? remoteSupportTimings!.trim()
+          : supportTimings;
+}
+
+/// One tappable customer-support person (name + phone from database).
+class SupportContact {
+  final String label;
+  final String number; // digits with country code
+  const SupportContact(this.label, this.number);
+
+  /// "+91 98765 43210" style display for Indian numbers.
+  String get display {
+    if (number.length == 12 && number.startsWith('91')) {
+      return '+91 ${number.substring(2, 7)} ${number.substring(7)}';
+    }
+    return '+$number';
+  }
 }

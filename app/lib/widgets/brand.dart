@@ -17,8 +17,8 @@ class LeafLogo extends StatelessWidget {
       label: 'Mahidhara Farms',
       child: Image.asset(
         light
-            ? 'assets/images/logo_official.jpg'
-            : 'assets/images/logo_official.jpg',
+            ? 'assets/images/logo_official.png'
+            : 'assets/images/logo_official.png',
         height: height,
         fit: BoxFit.contain,
         cacheWidth: (height * 3.9 * MediaQuery.devicePixelRatioOf(context))
@@ -42,8 +42,8 @@ class BrandMark extends StatelessWidget {
       label: 'Mahidhara Farms mark',
       child: Image.asset(
         light
-            ? 'assets/images/logo_official.jpg'
-            : 'assets/images/logo_official.jpg',
+            ? 'assets/images/logo_official.png'
+            : 'assets/images/logo_official.png',
         width: size,
         height: size,
         fit: BoxFit.contain,

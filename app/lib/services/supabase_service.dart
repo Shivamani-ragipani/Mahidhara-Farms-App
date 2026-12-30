@@ -17,24 +17,33 @@ import 'services.dart';
 /// prices/totals in place_order(). Never add a service_role key here.
 
 String friendlyOrderError(String code) => switch (code) {
-      'RATE_LIMITED' => 'Too many orders from this number. Please wait a while or contact us on WhatsApp.',
-      'ITEM_UNAVAILABLE' => 'One item in your cart is no longer available. Please review your cart.',
+      'RATE_LIMITED' =>
+        'Too many orders from this number. Please wait a while or contact us on WhatsApp.',
+      'ITEM_UNAVAILABLE' =>
+        'One item in your cart is no longer available. Please review your cart.',
       'MINIMUM_NOT_REACHED' => 'Minimum order amount not reached.',
       'UTR_ALREADY_USED' => 'This UTR was already used for another order.',
       'INVALID_PHONE' => 'Please enter a valid 10-digit mobile number.',
       'INVALID_PINCODE' => 'Please enter a valid 6-digit pincode.',
-      _ => code.contains('_') ? 'We could not place this order. Please review and try again.' : code,
+      _ => code.contains('_')
+          ? 'We could not place this order. Please review and try again.'
+          : code,
     };
 
-sealed class PlaceOrderResult { const PlaceOrderResult(); }
+sealed class PlaceOrderResult {
+  const PlaceOrderResult();
+}
+
 class PlaceOrderSuccess extends PlaceOrderResult {
   const PlaceOrderSuccess(this.row);
   final Map<String, dynamic> row;
 }
+
 class PlaceOrderRejected extends PlaceOrderResult {
   const PlaceOrderRejected(this.message);
   final String message;
 }
+
 class PlaceOrderUnavailable extends PlaceOrderResult {
   const PlaceOrderUnavailable();
 }
@@ -42,7 +51,8 @@ class PlaceOrderUnavailable extends PlaceOrderResult {
 /// True when the amount the customer was asked to pay by UPI equals
 /// the server-computed total (paise). Mismatch = flag for manual
 /// verification, never auto-verify.
-bool upiAmountReconciles({required int localTotalRupees, required int serverTotalPaise}) =>
+bool upiAmountReconciles(
+        {required int localTotalRupees, required int serverTotalPaise}) =>
     localTotalRupees * 100 == serverTotalPaise;
 
 class RemoteSettings {
@@ -52,6 +62,11 @@ class RemoteSettings {
   final String? whatsappNumber;
   final String? operationsWhatsappNumber;
   final String? upiId;
+  final String? support1Name;
+  final String? support1Number;
+  final String? support2Name;
+  final String? support2Number;
+  final String? supportTimings;
 
   const RemoteSettings({
     this.deliveryFeeRupees = AppConfig.deliveryFee,
@@ -60,6 +75,11 @@ class RemoteSettings {
     this.whatsappNumber,
     this.operationsWhatsappNumber,
     this.upiId,
+    this.support1Name,
+    this.support1Number,
+    this.support2Name,
+    this.support2Number,
+    this.supportTimings,
   });
 
   Map<String, dynamic> toJson() => {
@@ -69,6 +89,11 @@ class RemoteSettings {
         'whatsappNumber': whatsappNumber,
         'operationsWhatsappNumber': operationsWhatsappNumber,
         'upiId': upiId,
+        'support1Name': support1Name,
+        'support1Number': support1Number,
+        'support2Name': support2Name,
+        'support2Number': support2Number,
+        'supportTimings': supportTimings,
       };
 
   factory RemoteSettings.fromJson(Map<String, dynamic> j) => RemoteSettings(
@@ -82,6 +107,11 @@ class RemoteSettings {
         whatsappNumber: j['whatsappNumber'] as String?,
         operationsWhatsappNumber: j['operationsWhatsappNumber'] as String?,
         upiId: j['upiId'] as String?,
+        support1Name: j['support1Name'] as String?,
+        support1Number: j['support1Number'] as String?,
+        support2Name: j['support2Name'] as String?,
+        support2Number: j['support2Number'] as String?,
+        supportTimings: j['supportTimings'] as String?,
       );
 
   /// Parses app_settings rows: [{key: ..., value: ...}, ...]
@@ -108,6 +138,11 @@ class RemoteSettings {
       whatsappNumber: str('whatsapp_number'),
       operationsWhatsappNumber: str('operations_whatsapp_number'),
       upiId: str('upi_id'),
+      support1Name: str('support_1_name'),
+      support1Number: str('support_1_number'),
+      support2Name: str('support_2_name'),
+      support2Number: str('support_2_number'),
+      supportTimings: str('support_timings'),
     );
   }
 }
@@ -126,7 +161,7 @@ String orderStatusLabel(String? code) => switch (code) {
       'placed' => 'Placed',
       'confirmed' => 'Confirmed',
       'packing' => 'Packing',
-      'out_for_delivery' => 'Out for Delivery',
+      'out_for_delivery' => 'Packing',
       'delivered' => 'Delivered',
       'cancelled' => 'Cancelled',
       _ => code ?? '',
@@ -162,7 +197,8 @@ Map<String, dynamic> buildPlaceOrderPayload({
     'p_pincode': customer.pincode.trim(),
     'p_delivery_note': note.trim().isEmpty ? null : note.trim(),
     'p_payment_method': paymentMethod == PaymentMethod.upi ? 'upi' : 'cod',
-    'p_utr': paymentMethod == PaymentMethod.upi ? utr?.trim().toUpperCase() : null,
+    'p_utr':
+        paymentMethod == PaymentMethod.upi ? utr?.trim().toUpperCase() : null,
     'p_items': [
       for (final item in items)
         {
@@ -247,13 +283,34 @@ List<Product> parseCatalogue({
       description: text('description', bundled?.description ?? ''),
       usage: text('usage_info', bundled?.usage ?? ''),
       storage: text('storage_info', bundled?.storage ?? ''),
-      image: text('image_asset', bundled?.image ?? 'assets/images/logo_mark.png'),
+      image:
+          text('image_asset', bundled?.image ?? 'assets/images/logo_mark.png'),
       sku: text('sku', bundled?.sku ?? ''),
       pricePending: bundled?.pricePending ??
           localName.toLowerCase().contains('price to confirm'),
       packs: packs,
     ));
   }
+  // Stable, sensible order: oils first, then combos, pallilu,
+  // karampodi, rice — whatever sort_order values the database has.
+  const rank = {
+    'Oils': 0,
+    'Combos': 1,
+    'Pallilu': 2,
+    'Karampodi': 3,
+    'Powders': 4,
+    'Flours': 5,
+    'Grains': 6,
+    'Rice': 7
+  };
+  final bundledOrder = {
+    for (var i = 0; i < kCatalog.length; i++) kCatalog[i].id: i
+  };
+  products.sort((a, b) {
+    final r = (rank[a.category] ?? 9).compareTo(rank[b.category] ?? 9);
+    if (r != 0) return r;
+    return (bundledOrder[a.id] ?? 99).compareTo(bundledOrder[b.id] ?? 99);
+  });
   return products;
 }
 
@@ -334,8 +391,7 @@ class SupabaseService {
     final client = _client;
     if (client == null) return const PlaceOrderUnavailable();
     try {
-      final result =
-          await _placeOrderRpc(client, payload).timeout(_timeout);
+      final result = await _placeOrderRpc(client, payload).timeout(_timeout);
       final rows = result as List;
       if (rows.isEmpty) return const PlaceOrderUnavailable();
       return PlaceOrderSuccess(Map<String, dynamic>.from(rows.first as Map));
@@ -346,7 +402,8 @@ class SupabaseService {
     }
   }
 
-  Future<dynamic> _placeOrderRpc(dynamic client, Map<String, dynamic> payload) async {
+  Future<dynamic> _placeOrderRpc(
+      dynamic client, Map<String, dynamic> payload) async {
     final v2 = <String, dynamic>{
       'p_request_id': payload['p_request_id'],
       'p_customer_name': payload['p_customer_name'],
@@ -365,7 +422,8 @@ class SupabaseService {
     } on PostgrestException catch (e) {
       if (e.code == 'PGRST202') {
         // Migration 003 not run yet: legacy RPC (UTR mandatory there).
-        final legacy = Map<String, dynamic>.from(payload)..remove('p_request_id');
+        final legacy = Map<String, dynamic>.from(payload)
+          ..remove('p_request_id');
         return client.rpc('place_order', params: legacy);
       }
       rethrow;
@@ -398,6 +456,42 @@ class SupabaseService {
       return true;
     } catch (_) {
       return false;
+    }
+  }
+
+  /// Customer withdraws (cancels) their own order: order code + phone,
+  /// only while placed/confirmed. Returns the server row, or a friendly
+  /// error string. Migration 005 adds customer_withdraw_order.
+  Future<(Map<String, dynamic>?, String?)> withdrawOrder(
+      String orderCode, String phone) async {
+    final client = _client;
+    if (client == null) return (null, 'No connection. Please try again.');
+    try {
+      final result = await client.rpc('customer_withdraw_order', params: {
+        'p_order_code': orderCode,
+        'p_phone': Validators.normalizePhone(phone),
+      }).timeout(_timeout);
+      final rows = result as List;
+      if (rows.isEmpty) return (null, 'Order not found.');
+      return (Map<String, dynamic>.from(rows.first as Map), null);
+    } on PostgrestException catch (e) {
+      final m = e.message;
+      if (m.contains('CANNOT_WITHDRAW')) {
+        return (
+          null,
+          'This order is already being packed or delivered. Please call customer support to cancel.'
+        );
+      }
+      if (m.contains('ORDER_NOT_FOUND')) return (null, 'Order not found.');
+      if (e.code == 'PGRST202') {
+        return (
+          null,
+          'Withdraw is not switched on yet. Please call customer support to cancel this order.'
+        );
+      }
+      return (null, 'Could not withdraw. Please call customer support.');
+    } catch (_) {
+      return (null, 'No connection. Please try again.');
     }
   }
 

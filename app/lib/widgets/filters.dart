@@ -90,8 +90,8 @@ class _AppSearchFieldState extends State<AppSearchField> {
                 isDense: true,
                 contentPadding: EdgeInsets.zero,
                 hintText: widget.hint,
-                hintStyle: AppText.body.copyWith(
-                    color: AppColors.textTertiary, fontSize: 14.5),
+                hintStyle: AppText.body
+                    .copyWith(color: AppColors.textTertiary, fontSize: 14.5),
               ),
             ),
           ),
@@ -123,6 +123,9 @@ const categoryIcons = <String, IconData>{
   'Combos': Icons.inventory_2_outlined,
   'Pallilu': Icons.grain_rounded,
   'Karampodi': Icons.local_fire_department_outlined,
+  'Powders': Icons.blender_outlined,
+  'Flours': Icons.bakery_dining_outlined,
+  'Grains': Icons.grass_rounded,
   'Rice': Icons.rice_bowl_outlined,
 };
 

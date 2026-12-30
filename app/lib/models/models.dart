@@ -7,8 +7,9 @@ class PackOption {
   final String? variantId; // Supabase product_variants.id when synced
   const PackOption(this.label, this.price, {this.mrp, this.variantId});
 
-  int? get discountPercent =>
-      (mrp != null && mrp! > price) ? ((mrp! - price) * 100 / mrp!).round() : null;
+  int? get discountPercent => (mrp != null && mrp! > price)
+      ? ((mrp! - price) * 100 / mrp!).round()
+      : null;
 
   Map<String, dynamic> toJson() =>
       {'label': label, 'price': price, 'mrp': mrp, 'variantId': variantId};
@@ -87,8 +88,7 @@ class Product {
       pricePending: j['pricePending'] as bool? ??
           localName.toLowerCase().contains('price to confirm'),
       packs: (j['packs'] as List)
-          .map(
-              (e) => PackOption.fromJson(Map<String, dynamic>.from(e as Map)))
+          .map((e) => PackOption.fromJson(Map<String, dynamic>.from(e as Map)))
           .toList(),
     );
   }
@@ -205,12 +205,12 @@ extension PaymentMethodLabel on PaymentMethod {
 }
 
 /// Honest order statuses. The app NEVER marks a UPI order "Paid" by
-/// itself — the company verifies the UTR and confirms on WhatsApp.
+/// itself — the company verifies the payment screenshot and confirms.
 class OrderStatus {
   static const String paymentVerificationPending =
       'Payment Verification Pending';
   static const String codConfirmationPending =
-      'Order Placed — COD, confirmation pending';
+      'Order placed — confirmation pending';
 }
 
 class Order {
@@ -250,6 +250,12 @@ class Order {
   });
 
   bool get isServerSaved => source == 'supabase';
+
+  /// Customer-safe status text. Old saved orders may still carry the
+  /// word "COD" — never show that jargon to customers.
+  String get displayStatus => status.contains('COD')
+      ? 'Order placed — Cash on Delivery, confirmation pending'
+      : status;
 
   Order copyWith({
     String? status,

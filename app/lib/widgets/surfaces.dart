@@ -118,7 +118,7 @@ class StatusChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = status.toLowerCase();
-    final isError = s.contains('reject') || s.contains('cancel');
+    final isError = s.contains('reject') || s.contains('cancel') || s.contains('withdrawn');
     final isGood = !isError &&
         (s.contains('delivered') ||
             s.contains('verified') ||

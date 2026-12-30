@@ -125,181 +125,186 @@ class _ProductCardState extends State<ProductCard> {
       label:
           '${product.name}, $subtitle, ${formatInr(pack.price)}${pending ? ', price to confirm' : ''}. Open product details',
       child: PressScale(
-      child: Container(
-        decoration: BoxDecoration(
-          color: AppColors.paper,
-          borderRadius: BorderRadius.circular(AppRadius.lg),
-          border: Border.all(color: AppColors.hairline),
-          boxShadow: AppShadows.card,
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: widget.onTap,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Stack(
-                  children: [
-                    AspectRatio(
-                      aspectRatio: 1.0,
-                      child: ProductImage(product: product),
-                    ),
-                    Positioned(
-                      left: AppSpace.sm,
-                      top: AppSpace.sm,
-                      child: pending
-                          ? const PricePendingBadge()
-                          : discount != null
-                              ? Container(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 8, vertical: 4),
-                                  decoration: BoxDecoration(
-                                    color: AppColors.sky,
-                                    borderRadius:
-                                        BorderRadius.circular(AppRadius.pill),
-                                  ),
-                                  child: Text(
-                                    '$discount% off',
-                                    style: const TextStyle(
-                                      fontFamily: 'Manrope',
-                                      color: AppColors.ink,
-                                      fontSize: 10.5,
-                                      fontWeight: FontWeight.w800,
-                                      height: 1.15,
+        child: Container(
+          decoration: BoxDecoration(
+            color: AppColors.paper,
+            borderRadius: BorderRadius.circular(AppRadius.lg),
+            border: Border.all(color: AppColors.hairline),
+            boxShadow: AppShadows.card,
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: widget.onTap,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Stack(
+                    children: [
+                      AspectRatio(
+                        aspectRatio: 1.0,
+                        child: ProductImage(product: product),
+                      ),
+                      Positioned(
+                        left: AppSpace.sm,
+                        top: AppSpace.sm,
+                        child: pending
+                            ? const PricePendingBadge()
+                            : discount != null
+                                ? Container(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 8, vertical: 4),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.sky,
+                                      borderRadius:
+                                          BorderRadius.circular(AppRadius.pill),
                                     ),
-                                  ),
-                                )
-                              : const SizedBox.shrink(),
-                    ),
-                  ],
-                ),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                        AppSpace.md, AppSpace.md, AppSpace.md, AppSpace.md),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(product.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppText.cardTitle),
-                        const SizedBox(height: 2),
-                        Text(subtitle,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppText.caption),
-                        const Spacer(),
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.baseline,
-                          textBaseline: TextBaseline.alphabetic,
-                          children: [
-                            Flexible(
-                              child: FittedBox(
-                                fit: BoxFit.scaleDown,
-                                alignment: Alignment.centerLeft,
-                                child: Text(formatInr(pack.price),
-                                    maxLines: 1,
-                                    softWrap: false,
-                                    style: AppText.price),
-                              ),
-                            ),
-                            if (pack.mrp != null && !pending) ...[
-                              const SizedBox(width: 5),
-                              Text(formatInr(pack.mrp!),
-                                  maxLines: 1,
-                                  style: AppText.caption.copyWith(
-                                      decoration: TextDecoration.lineThrough,
-                                      color: AppColors.textTertiary)),
-                            ],
-                            const SizedBox(width: 4),
-                            Flexible(
-                              child: Text(
-                                pending ? 'indicative' : '/ ${pack.label}',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: AppText.caption.copyWith(
-                                    color: pending
-                                        ? AppColors.warning
-                                        : AppColors.textSecondary),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: AppSpace.sm),
-                        SizedBox(
-                          height: 48,
-                          child: Obx(() {
-                            final item =
-                                controller.cartItemFor(product.id, pack.label);
-                            return AnimatedSwitcher(
-                              duration: motionOf(context, AppMotion.quick),
-                              switchInCurve: AppMotion.enter,
-                              switchOutCurve: AppMotion.exit,
-                              transitionBuilder: (child, animation) =>
-                                  FadeTransition(
-                                opacity: animation,
-                                child: ScaleTransition(
-                                  scale: Tween(begin: 0.97, end: 1.0)
-                                      .animate(animation),
-                                  child: child,
+                                    child: Text(
+                                      '$discount% off',
+                                      style: const TextStyle(
+                                        fontFamily: 'Manrope',
+                                        color: AppColors.ink,
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.w800,
+                                        height: 1.15,
+                                      ),
+                                    ),
+                                  )
+                                : const SizedBox.shrink(),
+                      ),
+                    ],
+                  ),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                          AppSpace.md, AppSpace.md, AppSpace.md, AppSpace.md),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(product.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppText.cardTitle),
+                          const SizedBox(height: 2),
+                          Text(subtitle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppText.caption),
+                          const Spacer(),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.baseline,
+                            textBaseline: TextBaseline.alphabetic,
+                            children: [
+                              Flexible(
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: Alignment.centerLeft,
+                                  child: Text(formatInr(pack.price),
+                                      maxLines: 1,
+                                      softWrap: false,
+                                      style: AppText.price),
                                 ),
                               ),
-                              child: item == null
-                                  ? SizedBox(
-                                      key: const ValueKey('add'),
-                                      width: double.infinity,
-                                      child: FilledButton(
-                                        onPressed: () {
-                                          HapticFeedback.mediumImpact();
-                                          controller.addToCart(product, pack);
-                                        },
-                                        style: FilledButton.styleFrom(
-                                          minimumSize:
-                                              const Size.fromHeight(48),
-                                          padding: EdgeInsets.zero,
-                                          backgroundColor: AppColors.ice,
-                                          foregroundColor: AppColors.blueDark,
-                                          shape: RoundedRectangleBorder(
-                                            borderRadius:
-                                                BorderRadius.circular(14),
-                                            side: const BorderSide(
-                                                color: AppColors.hairlineStrong),
+                              if (pack.mrp != null && !pending) ...[
+                                const SizedBox(width: 5),
+                                Text(formatInr(pack.mrp!),
+                                    maxLines: 1,
+                                    style: AppText.caption.copyWith(
+                                        decoration: TextDecoration.lineThrough,
+                                        color: AppColors.textTertiary)),
+                              ],
+                              const SizedBox(width: 4),
+                              Flexible(
+                                child: Text(
+                                  pending ? 'indicative' : '/ ${pack.label}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppText.caption.copyWith(
+                                      color: pending
+                                          ? AppColors.warning
+                                          : AppColors.textSecondary),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: AppSpace.sm),
+                          SizedBox(
+                            height: 48,
+                            child: Obx(() {
+                              final item = controller.cartItemFor(
+                                  product.id, pack.label);
+                              return AnimatedSwitcher(
+                                duration: motionOf(context, AppMotion.quick),
+                                switchInCurve: AppMotion.enter,
+                                switchOutCurve: AppMotion.exit,
+                                transitionBuilder: (child, animation) =>
+                                    FadeTransition(
+                                  opacity: animation,
+                                  child: ScaleTransition(
+                                    scale: Tween(begin: 0.97, end: 1.0)
+                                        .animate(animation),
+                                    child: child,
+                                  ),
+                                ),
+                                child: item == null
+                                    ? SizedBox(
+                                        key: const ValueKey('add'),
+                                        width: double.infinity,
+                                        child: FilledButton(
+                                          onPressed: () {
+                                            HapticFeedback.mediumImpact();
+                                            controller.addToCart(product, pack);
+                                          },
+                                          style: FilledButton.styleFrom(
+                                            minimumSize:
+                                                const Size.fromHeight(48),
+                                            padding: EdgeInsets.zero,
+                                            backgroundColor: AppColors.blue,
+                                            foregroundColor: Colors.white,
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(14),
+                                              side: const BorderSide(
+                                                  color:
+                                                      AppColors.hairlineStrong),
+                                            ),
+                                          ),
+                                          child: const Row(
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.center,
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Icon(Icons.add_rounded, size: 18),
+                                              SizedBox(width: 3),
+                                              Text('ADD',
+                                                  style: TextStyle(
+                                                      fontSize: 15,
+                                                      fontWeight:
+                                                          FontWeight.w800)),
+                                            ],
                                           ),
                                         ),
-                                        child: const Row(
-                                          mainAxisAlignment:
-                                              MainAxisAlignment.center,
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            Icon(Icons.add_rounded, size: 18),
-                                            SizedBox(width: 3),
-                                            Text('ADD'),
-                                          ],
-                                        ),
+                                      )
+                                    : QtyStepper(
+                                        key: const ValueKey('qty'),
+                                        expand: true,
+                                        qty: item.qty,
+                                        onChanged: (q) =>
+                                            controller.setQty(item, q),
                                       ),
-                                    )
-                                  : QtyStepper(
-                                      key: const ValueKey('qty'),
-                                      expand: true,
-                                      qty: item.qty,
-                                      onChanged: (q) =>
-                                          controller.setQty(item, q),
-                                    ),
-                            );
-                          }),
-                        ),
-                      ],
+                              );
+                            }),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
-      ),
       ),
     );
   }
@@ -318,16 +323,15 @@ String _cardSubtitle(Product p) {
 }
 
 /// Shared grid geometry so home & shop cards stay identical.
-int productGridColumns(double width) =>
-    width > 980 ? 4 : (width > 640 ? 3 : 2);
+int productGridColumns(double width) => width > 980 ? 4 : (width > 640 ? 3 : 2);
 
 double productCardExtent({
   required double availableWidth,
   required int columns,
   required double textScale,
 }) {
-  final colWidth = (availableWidth - AppSpace.page * 2 - 12 * (columns - 1)) /
-      columns;
+  final colWidth =
+      (availableWidth - AppSpace.page * 2 - 12 * (columns - 1)) / columns;
   final ts = textScale.clamp(1.0, 1.5);
   return colWidth + 94 + 60 * ts;
 }

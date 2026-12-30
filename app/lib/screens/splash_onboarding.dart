@@ -149,7 +149,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     (
       'PAY YOUR WAY',
       'UPI or cash\non delivery.',
-      'Place the order, send it to us on WhatsApp, and pay by UPI or cash when it arrives.',
+      'Place the order in the app, and pay by UPI or cash when it arrives.',
       'assets/images/karampodi.jpg',
     ),
   ];
@@ -404,7 +404,7 @@ class _CreateProfileScreenState extends State<CreateProfileScreen> {
                   onPressed: _busy ? null : _goHome,
                   child: const Text('Skip for now')),
             ),
-            Center(child: Image.asset('assets/images/logo_official.jpg',
+            Center(child: Image.asset('assets/images/logo_official.png',
                 height: 110)),
             const SizedBox(height: 16),
             Text('Create your profile',
