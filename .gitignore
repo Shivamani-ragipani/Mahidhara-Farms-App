@@ -1,0 +1,7 @@
+# Keep Markdown documentation local.
+*.md
+
+# Local environment and machine-specific configuration.
+.env*
+!.env.example
+**/local.properties
