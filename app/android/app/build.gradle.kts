@@ -34,6 +34,20 @@ android {
         versionName = flutter.versionName
     }
 
+    flavorDimensions += "app"
+    productFlavors {
+        create("customer") {
+            dimension = "app"
+            applicationId = "com.mahidharafarms.app"
+            resValue("string", "app_name", "Mahidhara Farms")
+        }
+        create("ops") {
+            dimension = "app"
+            applicationId = "com.mahidharafarms.ops"
+            resValue("string", "app_name", "Mahidhara Ops")
+        }
+    }
+
     signingConfigs {
         if (hasReleaseKeystore) {
             create("release") {
