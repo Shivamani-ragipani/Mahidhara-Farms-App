@@ -1,15 +1,58 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
-import '../config/app_config.dart';
 import '../controllers/app_controller.dart';
-import '../services/services.dart';
 import '../theme/app_theme.dart';
 import '../widgets/widgets.dart';
 import 'product_detail_screen.dart';
+
+/// Six hero frames: the company banner plus the five signature products.
+const kHomeHeroSlides = <HeroSlide>[
+  HeroSlide(
+    image: 'assets/images/banner_all.jpg',
+    eyebrow: 'EMPOWERING FARMERS',
+    title: 'Pure. Natural.\nFarm fresh.',
+    subtitle: 'Cold-pressed oils and farm staples, straight from our farmers.',
+    ctaKey: 'shop_all',
+    fullBleed: true,
+  ),
+  HeroSlide(
+    image: 'assets/images/groundnut_oil.jpg',
+    eyebrow: 'COLD-PRESSED',
+    title: 'Groundnut Oil',
+    subtitle: 'Palli nune, fine filtered. 1 L and 5 L packs.',
+    productId: 'groundnut_oil',
+  ),
+  HeroSlide(
+    image: 'assets/images/oils_combo.jpg',
+    eyebrow: 'BEST VALUE',
+    title: 'Three-Oil\nCombo',
+    subtitle: 'Groundnut, sesame and safflower together.',
+    productId: 'oils_combo',
+  ),
+  HeroSlide(
+    image: 'assets/images/pallilu.jpg',
+    eyebrow: 'FARM FRESH',
+    title: 'Pallilu',
+    subtitle: 'Raw peanuts from our farmers. 1 kg packs.',
+    productId: 'pallilu',
+  ),
+  HeroSlide(
+    image: 'assets/images/turmeric_powder.jpg',
+    eyebrow: 'FROM WARANGAL',
+    title: 'Turmeric\nPowder',
+    subtitle: 'Stone-ground, deep golden colour.',
+    productId: 'turmeric_powder',
+  ),
+  HeroSlide(
+    image: 'assets/images/sesame_oil.jpg',
+    eyebrow: 'COLD-PRESSED',
+    title: 'Sesame Oil',
+    subtitle: 'Nuvvula nune for everyday cooking.',
+    productId: 'sesame_oil',
+  ),
+];
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -25,14 +68,6 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _refresh() async {
     await _controller.loadPublished();
     await Future<void>.delayed(const Duration(milliseconds: 350));
-  }
-
-  void _browseCategory(String category) {
-    _controller.category.value = category;
-    if (_scroll.hasClients) {
-      _scroll.animateTo(0,
-          duration: motionOf(context, AppMotion.slow), curve: AppMotion.enter);
-    }
   }
 
   @override
@@ -63,52 +98,45 @@ class _HomeScreenState extends State<HomeScreen> {
             title: const Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                BrandMark(size: 40),
-                SizedBox(width: 8),
+                BrandMark(size: 38),
+                SizedBox(width: 9),
                 Flexible(
-                  child: Text(
-                    'Mahidhara Farms',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontFamily: 'BricolageGrotesque',
-                      fontWeight: FontWeight.w800,
-                      fontSize: 18,
-                      color: AppColors.textPrimary,
-                    ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Mahidhara Farms',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontFamily: 'BricolageGrotesque',
+                          fontWeight: FontWeight.w800,
+                          fontSize: 18,
+                          height: 1.15,
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+                      Text(
+                        'Empowering Farmers',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontFamily: 'Manrope',
+                          fontWeight: FontWeight.w700,
+                          fontSize: 10.5,
+                          height: 1.3,
+                          letterSpacing: 0.5,
+                          color: AppColors.blueDark,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
             ),
             actions: [
-              if (AppConfig.supportContacts.isNotEmpty) ...[
-                CircleIconButton(
-                  icon: Icons.chat_rounded,
-                  tooltip: 'WhatsApp customer support',
-                  iconColor: AppColors.whatsapp,
-                  onPressed: () => WhatsAppService.openWhatsAppChat(
-                      AppConfig.supportContacts.first.number),
-                ),
-                const SizedBox(width: 6),
-                CircleIconButton(
-                  icon: Icons.call_rounded,
-                  tooltip: 'Call customer support',
-                  iconColor: AppColors.blueDark,
-                  onPressed: () => WhatsAppService.callNumber(
-                      AppConfig.supportContacts.first.number),
-                ),
-                const SizedBox(width: 6),
-              ],
-              CircleIconButton(
-                icon: Icons.shopping_bag_outlined,
-                tooltip: 'View cart',
-                onPressed: () => controller.tabIndex.value = 2,
-                badgeChild: const CartBadge(
-                  child: Icon(Icons.shopping_bag_outlined,
-                      size: 22, color: AppColors.textPrimary),
-                ),
-              ),
-              const SizedBox(width: 6),
+              // Only the profile icon at the top-right (Varun, 30 Dec).
               CircleIconButton(
                 icon: Icons.person_rounded,
                 tooltip: 'Profile',
@@ -123,7 +151,30 @@ class _HomeScreenState extends State<HomeScreen> {
             pinned: true,
             delegate: _SearchHeaderDelegate(controller: controller),
           ),
-          const SliverToBoxAdapter(child: _BannerCarousel()),
+          SliverToBoxAdapter(
+            child: HeroShowcase(
+              controller: controller,
+              slides: kHomeHeroSlides,
+              onSlideTap: (slide) {
+                HapticFeedback.selectionClick();
+                final id = slide.productId;
+                final product = id == null ? null : controller.lookupProduct(id);
+                if (product != null) {
+                  Navigator.of(context)
+                      .push(appRoute(ProductDetailScreen(product: product)));
+                } else {
+                  controller.tabIndex.value = 1;
+                }
+              },
+            ),
+          ),
+          const SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                  AppSpace.page, AppSpace.sm, AppSpace.page, 0),
+              child: DeliveryPromiseBar(),
+            ),
+          ),
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.only(top: AppSpace.lg),
@@ -197,7 +248,6 @@ class _HomeScreenState extends State<HomeScreen> {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _ComboSpotlight(onSeeCombos: () => _browseCategory('Combos')),
                   const Padding(
                     padding: EdgeInsets.fromLTRB(AppSpace.page, AppSpace.huge,
                         AppSpace.page, AppSpace.md),
@@ -272,234 +322,6 @@ class _SearchHeaderDelegate extends SliverPersistentHeaderDelegate {
   bool shouldRebuild(_SearchHeaderDelegate old) => false;
 }
 
-/// Slideable header banner: 7 product images, swipe left/right,
-/// dots below, gentle auto-slide that pauses when touched.
-class _BannerCarousel extends StatefulWidget {
-  const _BannerCarousel();
-  @override
-  State<_BannerCarousel> createState() => _BannerCarouselState();
-}
-
-class _BannerCarouselState extends State<_BannerCarousel> {
-  final _pages = PageController();
-  Timer? _auto;
-  int _page = 0;
-
-  static const _banners = [
-    (
-      'assets/images/oils_combo.jpg',
-      'Empowering Farmers',
-      'Cold-pressed oils · Delivery FREE',
-      'oils_combo'
-    ),
-    (
-      'assets/images/groundnut_oil.jpg',
-      'Groundnut Oil',
-      'Cold-pressed · Palli Nune',
-      'groundnut_oil'
-    ),
-    (
-      'assets/images/sesame_oil.jpg',
-      'Sesame Oil',
-      'Cold-pressed · Nuvvula Nune',
-      'sesame_oil'
-    ),
-    (
-      'assets/images/pallilu.jpg',
-      'Pallilu',
-      'Raw peanuts from our farmers',
-      'pallilu'
-    ),
-    (
-      'assets/images/karampodi.jpg',
-      'Karampodi',
-      'Red chilli powder, full of flavour',
-      'karampodi'
-    ),
-    (
-      'assets/images/turmeric_powder.jpg',
-      'Turmeric Powder',
-      'From Warangal · Delivery FREE',
-      'turmeric_powder'
-    ),
-    (
-      'assets/images/ragi_powder.jpg',
-      'Ragi Powder',
-      'Healthy ragi flour for the family',
-      'ragi_powder'
-    ),
-  ];
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _startAuto());
-  }
-
-  void _startAuto() {
-    _auto?.cancel();
-    if (!mounted || reducedMotion(context)) return;
-    _auto = Timer.periodic(const Duration(seconds: 4), (_) {
-      if (!_pages.hasClients) return;
-      final next = (_page + 1) % _banners.length;
-      _pages.animateToPage(next,
-          duration: motionOf(context, AppMotion.slow), curve: AppMotion.enter);
-    });
-  }
-
-  @override
-  void dispose() {
-    _auto?.cancel();
-    _pages.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final controller = Get.find<AppController>();
-    final width = MediaQuery.sizeOf(context).width;
-    final height = (width * 0.52).clamp(180.0, 240.0);
-    return Column(
-      children: [
-        SizedBox(
-          height: height,
-          child: Listener(
-            onPointerDown: (_) => _auto?.cancel(),
-            onPointerUp: (_) => _startAuto(),
-            child: PageView.builder(
-              controller: _pages,
-              itemCount: _banners.length,
-              onPageChanged: (i) => setState(() => _page = i),
-              itemBuilder: (context, i) {
-                final b = _banners[i];
-                return Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: AppSpace.page),
-                  child: PressScale(
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(AppRadius.lg),
-                      child: Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          Image.asset(b.$1, fit: BoxFit.cover, cacheWidth: 900),
-                          const DecoratedBox(
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                begin: Alignment.topCenter,
-                                end: Alignment.bottomCenter,
-                                colors: [
-                                  Color(0x00000000),
-                                  Color(0xB30B2E13),
-                                ],
-                                stops: [0.45, 1.0],
-                              ),
-                            ),
-                          ),
-                          Positioned(
-                            left: AppSpace.lg,
-                            right: AppSpace.lg,
-                            bottom: AppSpace.lg,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(b.$2,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      fontFamily: 'BricolageGrotesque',
-                                      fontSize: 24,
-                                      fontWeight: FontWeight.w800,
-                                      color: Colors.white,
-                                    )),
-                                const SizedBox(height: 2),
-                                Text(b.$3,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      fontFamily: 'Manrope',
-                                      fontSize: 13.5,
-                                      fontWeight: FontWeight.w700,
-                                      color: Color(0xFFDFF2E2),
-                                    )),
-                              ],
-                            ),
-                          ),
-                          Positioned(
-                            right: AppSpace.md,
-                            top: AppSpace.md,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 12, vertical: 7),
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius:
-                                    BorderRadius.circular(AppRadius.pill),
-                              ),
-                              child: const Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text('See product',
-                                      style: TextStyle(
-                                        fontFamily: 'Manrope',
-                                        fontSize: 12.5,
-                                        fontWeight: FontWeight.w800,
-                                        color: Color(0xFF14532D),
-                                      )),
-                                  SizedBox(width: 2),
-                                  Icon(Icons.arrow_forward_rounded,
-                                      size: 15, color: Color(0xFF14532D)),
-                                ],
-                              ),
-                            ),
-                          ),
-                          Positioned.fill(
-                            child: Material(
-                              color: Colors.transparent,
-                              child: InkWell(
-                                onTap: () {
-                                  HapticFeedback.selectionClick();
-                                  final product =
-                                      controller.lookupProduct(b.$4);
-                                  if (product != null) {
-                                    Navigator.of(context).push(appRoute(
-                                        ProductDetailScreen(product: product)));
-                                  }
-                                },
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
-        ),
-        const SizedBox(height: AppSpace.sm),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            for (var i = 0; i < _banners.length; i++)
-              AnimatedContainer(
-                duration: motionOf(context, AppMotion.standard),
-                margin: const EdgeInsets.symmetric(horizontal: 3),
-                width: i == _page ? 22 : 8,
-                height: 8,
-                decoration: BoxDecoration(
-                  color: i == _page ? AppColors.blue : AppColors.hairlineStrong,
-                  borderRadius: BorderRadius.circular(AppRadius.pill),
-                ),
-              ),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
 class _ResultsHeader extends StatelessWidget {
   final AppController controller;
   const _ResultsHeader({required this.controller});
@@ -539,117 +361,6 @@ class _ResultsHeader extends StatelessWidget {
               : null,
         );
       }),
-    );
-  }
-}
-
-/// Ink spotlight for the two combo boxes.
-class _ComboSpotlight extends StatelessWidget {
-  final VoidCallback onSeeCombos;
-  const _ComboSpotlight({required this.onSeeCombos});
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-          AppSpace.page, AppSpace.sm, AppSpace.page, 0),
-      child: Container(
-        decoration: BoxDecoration(
-          color: AppColors.ink,
-          borderRadius: BorderRadius.circular(AppRadius.xl),
-          boxShadow: AppShadows.raised,
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              SizedBox(
-                width: 126,
-                height: 196,
-                child: Image.asset('assets/images/oils_combo.jpg',
-                    fit: BoxFit.cover, cacheWidth: 320, cacheHeight: 500),
-              ),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                      AppSpace.lg, AppSpace.lg, AppSpace.lg, AppSpace.md),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('THE COMBO BOX',
-                          style: AppText.overline
-                              .copyWith(color: AppColors.skyOnDark)),
-                      const SizedBox(height: 6),
-                      Text('Three cold-pressed oils, one carton.',
-                          style: AppText.subsection.copyWith(
-                              fontFamily: 'BricolageGrotesque',
-                              color: AppColors.onDark,
-                              fontSize: 18,
-                              height: 1.15)),
-                      const SizedBox(height: 6),
-                      Text('Groundnut + sunflower + safflower · 3 × 1 L',
-                          style: AppText.caption
-                              .copyWith(color: AppColors.onDarkMuted)),
-                      const SizedBox(height: 10),
-                      Wrap(
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        spacing: 8,
-                        runSpacing: 4,
-                        children: [
-                          Text(formatInr(1430),
-                              style: AppText.price.copyWith(
-                                  color: AppColors.onDark,
-                                  fontSize: 19,
-                                  fontFeatures: const [
-                                    FontFeature.tabularFigures()
-                                  ])),
-                          Text(formatInr(1860),
-                              style: AppText.caption.copyWith(
-                                  color: AppColors.textSecondary,
-                                  decoration: TextDecoration.lineThrough)),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 7, vertical: 3),
-                            decoration: BoxDecoration(
-                              color: AppColors.sky,
-                              borderRadius:
-                                  BorderRadius.circular(AppRadius.pill),
-                            ),
-                            child: const Text('23% off',
-                                style: TextStyle(
-                                    fontFamily: 'Manrope',
-                                    fontSize: 10.5,
-                                    fontWeight: FontWeight.w800,
-                                    color: AppColors.ink)),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: AppSpace.md),
-                      SizedBox(
-                        height: 48,
-                        child: FilledButton(
-                          onPressed: onSeeCombos,
-                          style: FilledButton.styleFrom(
-                            backgroundColor: AppColors.sky,
-                            foregroundColor: AppColors.ink,
-                            minimumSize: const Size.fromHeight(48),
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
-                            shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(14)),
-                          ),
-                          child: const Text('See combos'),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }

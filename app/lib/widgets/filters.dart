@@ -89,9 +89,11 @@ class _AppSearchFieldState extends State<AppSearchField> {
                 filled: false,
                 isDense: true,
                 contentPadding: EdgeInsets.zero,
-                hintText: widget.hint,
-                hintStyle: AppText.body
-                    .copyWith(color: AppColors.textTertiary, fontSize: 14.5),
+                hintText: widget.controller.tr('search_hint'),
+                hintStyle: AppText.body.copyWith(
+                    color: AppColors.textSecondary,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600),
               ),
             ),
           ),
@@ -137,7 +139,7 @@ class CategoryRail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 48,
+      height: 54,
       child: Obx(() {
         final selectedCat = controller.category.value;
         return ListView.separated(
@@ -168,23 +170,22 @@ class CategoryRail extends StatelessWidget {
           curve: AppMotion.curve,
           padding: const EdgeInsets.symmetric(horizontal: 14),
           decoration: BoxDecoration(
-            color: selected ? AppColors.ink : AppColors.paper,
+            color: selected ? AppColors.ink : const Color(0xFFE8F5E9),
             borderRadius: BorderRadius.circular(AppRadius.pill),
-            border: Border.all(
-                color: selected ? AppColors.ink : AppColors.hairlineStrong),
+            border: Border.all(color: const Color(0xFF2E7D32), width: 1.2),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(categoryIcons[cat] ?? Icons.eco_outlined,
-                  size: 17,
-                  color: selected ? AppColors.sky : AppColors.blueDark),
+                  size: 19,
+                  color: selected ? Colors.white : AppColors.blueDark),
               const SizedBox(width: 6),
-              Text(cat,
+              Text(controller.tr(cat.toLowerCase()),
                   style: AppText.label.copyWith(
-                      fontSize: 14,
-                      color:
-                          selected ? AppColors.onDark : AppColors.textPrimary)),
+                      fontSize: 15.5,
+                      fontWeight: FontWeight.w800,
+                      color: selected ? Colors.white : AppColors.ink)),
             ],
           ),
         ),

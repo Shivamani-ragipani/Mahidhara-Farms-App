@@ -28,8 +28,8 @@ class CartScreen extends StatelessWidget {
       actionLabel: 'Undo',
       onAction: () {
         if (product != null) {
-          controller.addToCart(product,
-              PackOption(removed.packLabel, removed.price),
+          controller.addToCart(
+              product, PackOption(removed.packLabel, removed.price),
               qty: removed.qty);
         }
       },
@@ -57,7 +57,7 @@ class CartScreen extends StatelessWidget {
                 children: [
                   SectionHeader(
                     eyebrow: 'Cart',
-                    title: 'Your cart',
+                    title: controller.tr('your_cart'),
                     subtitle:
                         '${controller.cartCount} item${controller.cartCount == 1 ? '' : 's'} · check the bill before you order.',
                   ),
@@ -126,8 +126,9 @@ class CartScreen extends StatelessWidget {
                             const Text('Proceed to Checkout'),
                             const SizedBox(width: 8),
                             Text('· ${formatInr(controller.total)}',
-                                style: const TextStyle(
-                                    fontFeatures: [FontFeature.tabularFigures()])),
+                                style: const TextStyle(fontFeatures: [
+                                  FontFeature.tabularFigures()
+                                ])),
                           ],
                         ),
                       ),
@@ -157,10 +158,12 @@ class _EmptyCart extends StatelessWidget {
     final controller = Get.find<AppController>();
     return Column(
       children: [
-        const Padding(
-          padding: EdgeInsets.fromLTRB(
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
               AppSpace.page, AppSpace.xl, AppSpace.page, 0),
-          child: SectionHeader(eyebrow: 'Cart', title: 'Your cart'),
+          child: SectionHeader(
+              eyebrow: controller.tr('cart'),
+              title: controller.tr('your_cart')),
         ),
         Expanded(
           child: EmptyStateView(
@@ -327,7 +330,8 @@ class _BillCard extends StatelessWidget {
           ),
           if (controller.deliveryFee > 0) ...[
             const SizedBox(height: 4),
-            Text('Free delivery on orders of ${formatInr(freeAbove)} and above.',
+            Text(
+                'Free delivery on orders of ${formatInr(freeAbove)} and above.',
                 style: AppText.caption.copyWith(fontSize: 11.5)),
           ],
           const Padding(

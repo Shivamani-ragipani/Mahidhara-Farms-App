@@ -115,10 +115,10 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             title: AnimatedOpacity(
               opacity: _showTitle ? 1 : 0,
               duration: motionOf(context, AppMotion.quick),
-              child: Text(product.name,
+              child: Obx(() => Text(controller.productName(product),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: AppText.title.copyWith(fontSize: 18)),
+                  style: AppText.title.copyWith(fontSize: 18))),
             ),
             actions: [
               Center(
@@ -132,6 +132,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   ),
                 ),
               ),
+              const SizedBox(width: 6),
+              const Center(child: TranslateButton()),
               const SizedBox(width: AppSpace.lg),
             ],
             flexibleSpace: FlexibleSpaceBar(
@@ -146,7 +148,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(product.name, style: AppText.display),
+                  Obx(() => Text(controller.productName(product),
+                      style: AppText.display)),
                   const SizedBox(height: AppSpace.xs),
                   Text(product.localName, style: AppText.bodyMuted),
                   const SizedBox(height: AppSpace.lg),
@@ -182,24 +185,38 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                       tone: NoteTone.warning,
                     ),
                   ],
+                  if (!product.available) ...[
+                    const SizedBox(height: AppSpace.md),
+                    NoteBanner(
+                      icon: Icons.block_rounded,
+                      title: controller.tr('not_available'),
+                      body:
+                          'Biyyam (Rice) is not available right now. Please choose another product.',
+                      tone: NoteTone.warning,
+                    ),
+                  ],
                   const SizedBox(height: AppSpace.xl),
-                  Text(product.description, style: AppText.body),
+                  Obx(() => AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 350),
+                        child: Text(controller.productDesc(product),
+                            key: ValueKey(controller.language.value),
+                            style: AppText.body),
+                      )),
                   const SizedBox(height: AppSpace.xxl),
                   InfoTile(
                     icon: Icons.restaurant_outlined,
-                    title: 'How to use',
+                    title: controller.tr('how_to_use'),
                     body: product.usage,
                   ),
                   InfoTile(
                     icon: Icons.inventory_2_outlined,
-                    title: 'Storage',
+                    title: controller.tr('storage'),
                     body: product.storage,
                   ),
                   const InfoTile(
                     icon: Icons.local_shipping_outlined,
                     title: 'Delivery & payment',
-                    body:
-                        'FREE delivery. Pay by UPI or Cash on Delivery.',
+                    body: 'FREE delivery. Pay by UPI or Cash on Delivery.',
                   ),
                   const SizedBox(height: AppSpace.lg),
                   const SectionHeader(
@@ -278,8 +295,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                             : 'In cart · ${item.qty} × ${pack.label}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: AppText.caption
-                            .copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+                        style: AppText.caption.copyWith(
+                            fontFeatures: const [FontFeature.tabularFigures()]),
                       ),
                     ],
                   ),
@@ -296,42 +313,61 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                       transitionBuilder: (child, animation) => FadeTransition(
                         opacity: animation,
                         child: ScaleTransition(
-                          scale: Tween(begin: 0.96, end: 1.0)
-                              .animate(animation),
+                          scale:
+                              Tween(begin: 0.96, end: 1.0).animate(animation),
                           child: child,
                         ),
                       ),
-                      child: item == null
+                      child: !product.available
                           ? FilledButton(
-                              key: const ValueKey('add-to-cart'),
-                              onPressed: () => _addToCart(controller),
+                              key: const ValueKey('not-available'),
+                              onPressed: null,
                               style: FilledButton.styleFrom(
-                                padding:
-                                    const EdgeInsets.symmetric(horizontal: 12),
+                                disabledBackgroundColor:
+                                    const Color(0xFFB0BEC5),
+                                disabledForegroundColor: Colors.white,
                                 shape: RoundedRectangleBorder(
                                     borderRadius:
                                         BorderRadius.circular(AppRadius.md)),
                               ),
-                              child: const FittedBox(
-                                fit: BoxFit.scaleDown,
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(Icons.add_shopping_cart_rounded,
-                                        size: 19),
-                                    SizedBox(width: 8),
-                                    Text('Add to cart'),
-                                  ],
-                                ),
-                              ),
+                              child: Obx(() => Text(
+                                  controller.tr('not_available'),
+                                  style: const TextStyle(
+                                      fontSize: 17,
+                                      fontWeight: FontWeight.w900))),
                             )
-                          : QtyStepper(
-                              key: const ValueKey('in-cart-stepper'),
-                              expand: true,
-                              filled: true,
-                              qty: item.qty,
-                              onChanged: (q) => controller.setQty(item, q),
-                            ),
+                          : item == null
+                              ? FilledButton(
+                                  key: const ValueKey('add-to-cart'),
+                                  onPressed: () => _addToCart(controller),
+                                  style: FilledButton.styleFrom(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 12),
+                                    shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(
+                                            AppRadius.md)),
+                                  ),
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(Icons.add_shopping_cart_rounded,
+                                            size: 19),
+                                        SizedBox(width: 8),
+                                        Obx(() =>
+                                            Text(controller.tr('add_to_cart'))),
+                                      ],
+                                    ),
+                                  ),
+                                )
+                              : QtyStepper(
+                                  key: const ValueKey('in-cart-stepper'),
+                                  expand: true,
+                                  filled: true,
+                                  qty: item.qty,
+                                  onChanged: (q) => controller.setQty(item, q),
+                                ),
                     ),
                   ),
                 ),
@@ -354,45 +390,58 @@ class _DetailHero extends StatelessWidget {
       color: AppColors.ice,
       padding: const EdgeInsets.fromLTRB(
           AppSpace.page, 60, AppSpace.page, AppSpace.md),
-      child: Container(
-        decoration: BoxDecoration(
-          color: AppColors.paper,
-          borderRadius: BorderRadius.circular(AppRadius.xl),
-          border: Border.all(color: AppColors.hairline),
-          boxShadow: AppShadows.raised,
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            ProductImage(product: product, fit: BoxFit.cover),
-            Positioned(
-              left: AppSpace.md,
-              top: AppSpace.md,
-              child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      child: Tilt3D(
+        maxTiltDegrees: 8,
+        child: Container(
+          decoration: BoxDecoration(
+            color: AppColors.paper,
+            borderRadius: BorderRadius.circular(AppRadius.xl),
+            border: Border.all(color: AppColors.hairline),
+            boxShadow: AppShadows.hero,
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              ProductImage(product: product, fit: BoxFit.cover),
+              const DecoratedBox(
                 decoration: BoxDecoration(
-                  color: AppColors.ink.withValues(alpha: 0.9),
-                  borderRadius: BorderRadius.circular(AppRadius.pill),
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color(0x000B3D1E), Color(0x1F0B3D1E)],
+                    stops: [0.62, 1.0],
+                  ),
                 ),
-                child: Text(product.category.toUpperCase(),
-                    style: const TextStyle(
-                      fontFamily: 'Manrope',
-                      color: AppColors.onDark,
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 0.9,
-                    )),
               ),
-            ),
-            if (product.pricePending)
-              const Positioned(
-                right: AppSpace.md,
+              Positioned(
+                left: AppSpace.md,
                 top: AppSpace.md,
-                child: PricePendingBadge(),
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: AppColors.ink.withValues(alpha: 0.9),
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
+                  ),
+                  child: Text(product.category.toUpperCase(),
+                      style: const TextStyle(
+                        fontFamily: 'Manrope',
+                        color: AppColors.onDark,
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.9,
+                      )),
+                ),
               ),
-          ],
+              if (product.pricePending)
+                const Positioned(
+                  right: AppSpace.md,
+                  top: AppSpace.md,
+                  child: PricePendingBadge(),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -431,8 +480,7 @@ class _PriceBlock extends StatelessWidget {
             if (discount != null) ...[
               const SizedBox(width: AppSpace.sm),
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
                   color: AppColors.sky,
                   borderRadius: BorderRadius.circular(AppRadius.pill),
@@ -543,7 +591,8 @@ class _PackCard extends StatelessWidget {
                 pending ? 'Indicative' : (perUnit ?? ''),
                 style: AppText.caption.copyWith(
                     fontSize: 11.5,
-                    color: pending ? AppColors.warning : AppColors.textSecondary),
+                    color:
+                        pending ? AppColors.warning : AppColors.textSecondary),
               ),
             ],
           ),

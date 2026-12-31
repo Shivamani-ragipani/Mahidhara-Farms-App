@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../config/app_config.dart';
@@ -288,6 +290,7 @@ List<Product> parseCatalogue({
       sku: text('sku', bundled?.sku ?? ''),
       pricePending: bundled?.pricePending ??
           localName.toLowerCase().contains('price to confirm'),
+      available: slug == 'biyyam_rice' ? false : (bundled?.available ?? true),
       packs: packs,
     ));
   }
@@ -416,10 +419,17 @@ class SupabaseService {
       'p_utr': payload['p_utr'],
       'p_items': payload['p_items'],
       'p_quote_id': payload['p_quote_id'],
+      'p_payment_proof_path': payload['p_payment_proof_path'],
     };
     try {
       return await client.rpc('place_order_v2', params: v2);
     } on PostgrestException catch (e) {
+      if (e.code == 'PGRST202' && v2['p_payment_proof_path'] != null) {
+        // Migration 008 not run yet: retry without proof path.
+        final older = Map<String, dynamic>.from(v2)
+          ..remove('p_payment_proof_path');
+        return client.rpc('place_order_v2', params: older);
+      }
       if (e.code == 'PGRST202') {
         // Migration 003 not run yet: legacy RPC (UTR mandatory there).
         final legacy = Map<String, dynamic>.from(payload)
@@ -427,6 +437,30 @@ class SupabaseService {
         return client.rpc('place_order', params: legacy);
       }
       rethrow;
+    }
+  }
+
+  /// Uploads the UPI payment screenshot to the private payment-proofs
+  /// bucket under the quote id. Returns the storage path, or null.
+  Future<String?> uploadPaymentProof(String quoteId, Uint8List bytes) async {
+    final client = _client;
+    if (client == null) return null;
+    try {
+      final name =
+          '${DateTime.now().microsecondsSinceEpoch}-${bytes.length}.jpg';
+      final path = '$quoteId/$name';
+      await client.storage
+          .from('payment-proofs')
+          .uploadBinary(
+            path,
+            bytes,
+            fileOptions:
+                const FileOptions(contentType: 'image/jpeg', upsert: false),
+          )
+          .timeout(_timeout);
+      return path;
+    } catch (_) {
+      return null;
     }
   }
 

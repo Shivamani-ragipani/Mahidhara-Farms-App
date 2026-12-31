@@ -111,8 +111,8 @@ class _SplashScreenState extends State<SplashScreen> {
               ),
               const SizedBox(height: AppSpace.lg),
               Text('mahidharafarms.com',
-                  style: AppText.caption.copyWith(
-                      color: AppColors.textSecondary, fontSize: 12)),
+                  style: AppText.caption
+                      .copyWith(color: AppColors.textSecondary, fontSize: 12)),
               const SizedBox(height: AppSpace.xl),
             ],
           ),
@@ -158,10 +158,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     final c = Get.find<AppController>();
     await c.store.setOnboardingSeen();
     if (!mounted) return;
-    Navigator.of(context).pushReplacement(appRoute(
-        c.profile.value.isComplete
-            ? const ShellScreen()
-            : const CreateProfileScreen()));
+    Navigator.of(context).pushReplacement(appRoute(c.profile.value.isComplete
+        ? const ShellScreen()
+        : const CreateProfileScreen()));
   }
 
   @override
@@ -190,7 +189,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       HapticFeedback.selectionClick();
                       _finish();
                     },
-                    child: const Text('Skip'),
+                    child: Text(Get.find<AppController>().tr('skip')),
                   ),
                 ],
               ),
@@ -203,7 +202,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 itemBuilder: (context, i) {
                   final p = _pages[i];
                   return Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: AppSpace.xl),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: AppSpace.xl),
                     child: Column(
                       children: [
                         const SizedBox(height: AppSpace.md),
@@ -224,7 +224,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                   width: double.infinity,
                                   height: double.infinity,
                                   fit: BoxFit.cover,
-                                  cacheWidth: (440 * dpr).clamp(240, 1000).round(),
+                                  cacheWidth:
+                                      (440 * dpr).clamp(240, 1000).round(),
                                 ),
                               ),
                             ),
@@ -291,7 +292,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         duration: motionOf(context, AppMotion.slow),
                         curve: AppMotion.enter,
                       ),
-                      child: const Text('Back'),
+                      child: Text(Get.find<AppController>().tr('back')),
                     ),
                   if (_page > 0) const SizedBox(width: AppSpace.sm),
                   Expanded(
@@ -308,8 +309,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                             );
                           }
                         },
-                        child: Text(
-                            _page == _pages.length - 1 ? 'Start ordering' : 'Next'),
+                        child: Text(_page == _pages.length - 1
+                            ? 'Start ordering'
+                            : 'Next'),
                       ),
                     ),
                   ),
@@ -322,7 +324,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     );
   }
 }
-
 
 /// First page when profile is not created yet. Not mandatory: Skip goes
 /// straight to shopping; details are asked again at checkout and then
@@ -346,8 +347,10 @@ class _CreateProfileScreenState extends State<CreateProfileScreen> {
   void initState() {
     super.initState();
     final p = Get.find<AppController>().profile.value;
-    _name.text = p.name; _phone.text = p.phone;
-    _address.text = p.address; _pincode.text = p.pincode;
+    _name.text = p.name;
+    _phone.text = p.phone;
+    _address.text = p.address;
+    _pincode.text = p.pincode;
     _landmark.text = p.landmark;
   }
 
@@ -359,21 +362,28 @@ class _CreateProfileScreenState extends State<CreateProfileScreen> {
     super.dispose();
   }
 
-  void _goHome() => Navigator.of(context)
-      .pushReplacement(appRoute(const ShellScreen()));
+  void _goHome() =>
+      Navigator.of(context).pushReplacement(appRoute(const ShellScreen()));
 
   Future<void> _save() async {
     final digits = _phone.text.replaceAll(RegExp(r'\D'), '');
-    if (_name.text.trim().isEmpty || digits.length < 10 ||
-        _address.text.trim().isEmpty || _pincode.text.trim().length != 6) {
+    if (_name.text.trim().isEmpty ||
+        digits.length < 10 ||
+        _address.text.trim().isEmpty ||
+        _pincode.text.trim().length != 6) {
       setState(() => _error =
           'Please fill name, 10-digit mobile, address and 6-digit pincode — or tap Skip for now.');
       return;
     }
-    setState(() { _busy = true; _error = null; });
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
     await Get.find<AppController>().saveProfile(CustomerProfile(
-      name: _name.text.trim(), phone: _phone.text.trim(),
-      address: _address.text.trim(), pincode: _pincode.text.trim(),
+      name: _name.text.trim(),
+      phone: _phone.text.trim(),
+      address: _address.text.trim(),
+      pincode: _pincode.text.trim(),
       landmark: _landmark.text.trim(),
     ));
     if (mounted) _goHome();
@@ -386,9 +396,12 @@ class _CreateProfileScreenState extends State<CreateProfileScreen> {
         Padding(
           padding: const EdgeInsets.only(bottom: 12),
           child: TextField(
-            controller: c, keyboardType: kb, maxLength: max,
+            controller: c,
+            keyboardType: kb,
+            maxLength: max,
             decoration: InputDecoration(
-                labelText: label, border: const OutlineInputBorder(),
+                labelText: label,
+                border: const OutlineInputBorder(),
                 counterText: ''),
           ),
         );
@@ -402,25 +415,24 @@ class _CreateProfileScreenState extends State<CreateProfileScreen> {
               alignment: Alignment.centerRight,
               child: TextButton(
                   onPressed: _busy ? null : _goHome,
-                  child: const Text('Skip for now')),
+                  child: Text(Get.find<AppController>().tr('skip_for_now'))),
             ),
-            Center(child: Image.asset('assets/images/logo_official.png',
-                height: 110)),
+            Center(
+                child: Image.asset('assets/images/logo_official.png',
+                    height: 110)),
             const SizedBox(height: 16),
-            Text('Create your profile',
+            Text(Get.find<AppController>().tr('create_profile'),
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.headlineMedium),
             const Text(
-              'Save your details once. Next time, checkout fills them automatically.',
-              textAlign: TextAlign.center),
+                'Save your details once. Next time, checkout fills them automatically.',
+                textAlign: TextAlign.center),
             const SizedBox(height: 24),
             field(_name, 'Full name'),
-            field(_phone, 'Mobile number',
-                kb: TextInputType.phone, max: 16),
+            field(_phone, 'Mobile number', kb: TextInputType.phone, max: 16),
             field(_address, 'Full address'),
             field(_landmark, 'Landmark (optional)'),
-            field(_pincode, 'Pincode',
-                kb: TextInputType.number, max: 6),
+            field(_pincode, 'Pincode', kb: TextInputType.number, max: 6),
             if (_error != null)
               Padding(
                 padding: const EdgeInsets.only(bottom: 12),

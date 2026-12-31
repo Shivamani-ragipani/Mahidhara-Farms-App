@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mahidhara Farms — 3D Showcase</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:linear-gradient(180deg,#f4faf4,#dff2e2);font-family:system-ui,sans-serif}
+  #title{position:fixed;top:24px;left:0;right:0;text-align:center;color:#0b2e13;pointer-events:none;z-index:2}
+  #title h1{margin:0;font-size:clamp(28px,5vw,52px);letter-spacing:.5px}
+  #title p{margin:6px 0 0;color:#1b7a2e;font-weight:700}
+  #hint{position:fixed;bottom:22px;left:0;right:0;text-align:center;color:#2e4a33;font-weight:600;pointer-events:none;z-index:2}
+  canvas{display:block}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js"}}
+</script>
+</head>
+<body>
+<div id="title"><h1>Mahidhara Farms</h1><p>Empowering Farmers · Cold-pressed oils · Delivery FREE</p></div>
+<div id="hint">Drag to rotate · Scroll to zoom · Click a product</div>
+<script type="module">
+import * as THREE from 'three';
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0xe8f5e9, 18, 42);
+const camera = new THREE.PerspectiveCamera(48, innerWidth/innerHeight, .1, 100);
+camera.position.set(0, 2.2, 15);
+const renderer = new THREE.WebGLRenderer({antialias:true, alpha:true});
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+document.body.appendChild(renderer.domElement);
+scene.add(new THREE.AmbientLight(0xffffff, 1.15));
+const sun = new THREE.DirectionalLight(0xfff6d8, 2.2); sun.position.set(6,10,8); scene.add(sun);
+
+// Ground disc
+const ground = new THREE.Mesh(
+  new THREE.CircleGeometry(9.5, 64),
+  new THREE.MeshStandardMaterial({color:0xc8e6c9, roughness:1}));
+ground.rotation.x = -Math.PI/2; ground.position.y = -3.1; scene.add(ground);
+
+// Floating leaves (particles)
+const leafGeo = new THREE.BufferGeometry();
+const N = 260, pos = new Float32Array(N*3);
+for (let i=0;i<N;i++){ pos[i*3]=(Math.random()-.5)*30; pos[i*3+1]=Math.random()*12-3; pos[i*3+2]=(Math.random()-.5)*18; }
+leafGeo.setAttribute('position', new THREE.BufferAttribute(pos,3));
+const leaves = new THREE.Points(leafGeo, new THREE.PointsMaterial({color:0x4caf50,size:.14,transparent:true,opacity:.75}));
+scene.add(leaves);
+
+// Product cards in a rotating ring
+const products = [
+  ['../app/assets/images/groundnut_oil.jpg','Groundnut Oil'],
+  ['../app/assets/images/safflower_oil.jpg','Safflower Oil'],
+  ['../app/assets/images/sesame_oil.jpg','Sesame Oil'],
+  ['../app/assets/images/oils_combo.jpg','Oils Combo'],
+  ['../app/assets/images/turmeric_powder.jpg','Turmeric Powder'],
+  ['../app/assets/images/ragi_powder.jpg','Ragi Powder'],
+  ['../app/assets/images/pallilu.jpg','Pallilu'],
+  ['../app/assets/images/karampodi.jpg','Karampodi'],
+];
+const ring = new THREE.Group(); scene.add(ring);
+const loader = new THREE.TextureLoader();
+const cards = [];
+products.forEach(([src,name],i)=>{
+  const tex = loader.load(src); tex.colorSpace = THREE.SRGBColorSpace;
+  const card = new THREE.Mesh(
+    new THREE.BoxGeometry(2.5,3.4,.12),
+    [0,0,0,0,1,0].map(f=> f
+      ? new THREE.MeshStandardMaterial({map:tex, roughness:.55})
+      : new THREE.MeshStandardMaterial({color:0xffffff, roughness:.8})));
+  const a = i/products.length*Math.PI*2;
+  card.position.set(Math.sin(a)*6.4, 0, Math.cos(a)*6.4);
+  card.lookAt(0,0,0); card.rotateY(Math.PI);
+  card.userData = {name, baseY:0, phase:i*.8};
+  ring.add(card); cards.push(card);
+});
+
+// Centre logo disc
+const logoTex = loader.load('../app/assets/images/logo_official.png');
+logoTex.colorSpace = THREE.SRGBColorSpace;
+const logo = new THREE.Mesh(
+  new THREE.CylinderGeometry(1.55,1.55,.18,48),
+  new THREE.MeshStandardMaterial({map:logoTex, roughness:.5}));
+logo.rotation.x = Math.PI/2; logo.position.y = .2; scene.add(logo);
+
+// Drag rotate + zoom + click bounce
+let dragging=false, px=0, vel=.0035, targetY=0;
+addEventListener('pointerdown',e=>{dragging=true;px=e.clientX});
+addEventListener('pointerup',()=>dragging=false);
+addEventListener('pointermove',e=>{
+  if(!dragging) return;
+  const dx=e.clientX-px; px=e.clientX; targetY+=dx*.006; vel=dx*.0006;
+});
+addEventListener('wheel',e=>{
+  camera.position.z = THREE.MathUtils.clamp(camera.position.z + e.deltaY*.01, 9, 22);
+});
+const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
+addEventListener('click',e=>{
+  mouse.set(e.clientX/innerWidth*2-1, -(e.clientY/innerHeight)*2+1);
+  ray.setFromCamera(mouse,camera);
+  const hit = ray.intersectObjects(cards)[0];
+  if(hit) hit.object.userData.bounce = 1;
+});
+
+const clock = new THREE.Clock();
+function animate(){
+  requestAnimationFrame(animate);
+  const t = clock.getElapsedTime();
+  if(!dragging){ targetY += vel; vel += (.0035-vel)*.02; }
+  ring.rotation.y += (targetY-ring.rotation.y)*.08;
+  cards.forEach(c=>{
+    c.position.y = Math.sin(t*1.4+c.userData.phase)*.22;
+    if(c.userData.bounce>0){
+      c.userData.bounce -= .03;
+      const s = 1+Math.sin(Math.max(c.userData.bounce,0)*Math.PI)*.22;
+      c.scale.set(s,s,s);
+    }
+  });
+  logo.rotation.z = t*.35;
+  logo.position.y = .2+Math.sin(t*1.1)*.14;
+  leaves.rotation.y = t*.03;
+  camera.lookAt(0,0,0);
+  renderer.render(scene,camera);
+}
+animate();
+addEventListener('resize',()=>{
+  camera.aspect = innerWidth/innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth,innerHeight);
+});
+</script>
+</body>
+</html>

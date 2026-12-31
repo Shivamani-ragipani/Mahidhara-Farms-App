@@ -28,20 +28,23 @@ class SurfaceCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final bg = color ?? AppColors.paper;
     final content = Padding(padding: padding, child: child);
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(radius),
+      side: BorderSide(color: borderColor ?? AppColors.hairline),
+    );
+    // The surface is a real Material so ListTiles and ink ripples inside
+    // cards paint their splashes on the card, not behind it.
     return Container(
       decoration: BoxDecoration(
-        color: bg,
         borderRadius: BorderRadius.circular(radius),
-        border: Border.all(color: borderColor ?? AppColors.hairline),
         boxShadow: shadow ? AppShadows.card : null,
       ),
-      clipBehavior: Clip.antiAlias,
-      child: onTap == null
-          ? content
-          : Material(
-              color: Colors.transparent,
-              child: InkWell(onTap: onTap, child: content),
-            ),
+      child: Material(
+        color: bg,
+        shape: shape,
+        clipBehavior: Clip.antiAlias,
+        child: onTap == null ? content : InkWell(onTap: onTap, child: content),
+      ),
     );
   }
 }

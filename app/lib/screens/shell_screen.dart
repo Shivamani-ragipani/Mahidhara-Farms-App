@@ -40,7 +40,8 @@ class ShellScreen extends StatelessWidget {
         child: Scaffold(
           backgroundColor: AppColors.ice,
           // Profile is the top-right icon on the home app bar.
-          body: IndexedStack(index: index, children: pages),
+          body: LanguageSwitcher(
+              child: IndexedStack(index: index, children: pages)),
           bottomNavigationBar: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -58,6 +59,15 @@ class ShellScreen extends StatelessWidget {
 class _AppBottomNav extends StatelessWidget {
   const _AppBottomNav();
 
+  // (icon, selected icon, label key, shows cart badge)
+  static const _tabs = <(IconData, IconData, String, bool)>[
+    (Icons.home_outlined, Icons.home_rounded, 'home', false),
+    (Icons.grid_view_outlined, Icons.grid_view_rounded, 'shop', false),
+    (Icons.shopping_bag_outlined, Icons.shopping_bag_rounded, 'cart', true),
+    (Icons.receipt_long_outlined, Icons.receipt_long_rounded, 'orders', false),
+    (Icons.support_agent_rounded, Icons.support_agent_rounded, 'support', false),
+  ];
+
   @override
   Widget build(BuildContext context) {
     final controller = Get.find<AppController>();
@@ -70,48 +80,52 @@ class _AppBottomNav extends StatelessWidget {
       child: SafeArea(
         top: false,
         child: SizedBox(
-          height: 72,
+          height: 74,
           child: Obx(() {
             final index = controller.tabIndex.value;
-            return Row(
-              children: [
-                _NavItem(
-                  label: 'Home',
-                  icon: Icons.home_outlined,
-                  selectedIcon: Icons.home_rounded,
-                  selected: index == 0,
-                  index: 0,
-                ),
-                _NavItem(
-                  label: 'Shop',
-                  icon: Icons.grid_view_outlined,
-                  selectedIcon: Icons.grid_view_rounded,
-                  selected: index == 1,
-                  index: 1,
-                ),
-                _NavItem(
-                  label: 'Cart',
-                  icon: Icons.shopping_bag_outlined,
-                  selectedIcon: Icons.shopping_bag_rounded,
-                  selected: index == 2,
-                  index: 2,
-                  showCartBadge: true,
-                ),
-                _NavItem(
-                  label: 'Orders',
-                  icon: Icons.receipt_long_outlined,
-                  selectedIcon: Icons.receipt_long_rounded,
-                  selected: index == 3,
-                  index: 3,
-                ),
-                _NavItem(
-                  label: 'Support',
-                  icon: Icons.support_agent_rounded,
-                  selectedIcon: Icons.support_agent_rounded,
-                  selected: index == 4,
-                  index: 4,
-                ),
-              ],
+            controller.language.value; // rebuild labels on language change
+            return LayoutBuilder(
+              builder: (context, constraints) {
+                final itemWidth = constraints.maxWidth / _tabs.length;
+                const pillWidth = 58.0;
+                return Stack(
+                  children: [
+                    // One pill glides between tabs instead of popping per icon.
+                    AnimatedPositioned(
+                      duration: motionOf(context, AppMotion.standard),
+                      curve: AppMotion.curve,
+                      left: itemWidth * index + (itemWidth - pillWidth) / 2,
+                      top: 11,
+                      width: pillWidth,
+                      height: 32,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [AppColors.blueDark, AppColors.blue],
+                          ),
+                          borderRadius: BorderRadius.circular(AppRadius.pill),
+                          boxShadow: AppShadows.cta,
+                        ),
+                      ),
+                    ),
+                    Row(
+                      children: [
+                        for (var i = 0; i < _tabs.length; i++)
+                          _NavItem(
+                            label: controller.tr(_tabs[i].$3),
+                            icon: _tabs[i].$1,
+                            selectedIcon: _tabs[i].$2,
+                            selected: i == index,
+                            index: i,
+                            showCartBadge: _tabs[i].$4,
+                          ),
+                      ],
+                    ),
+                  ],
+                );
+              },
             );
           }),
         ),
@@ -141,8 +155,8 @@ class _NavItem extends StatelessWidget {
     final controller = Get.find<AppController>();
     Widget iconWidget = Icon(
       selected ? selectedIcon : icon,
-      size: 25,
-      color: selected ? AppColors.sky : AppColors.textTertiary,
+      size: 24,
+      color: selected ? AppColors.onDark : AppColors.textTertiary,
     );
     if (showCartBadge) {
       iconWidget = CartBadge(onDark: selected, child: iconWidget);
@@ -160,17 +174,7 @@ class _NavItem extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              AnimatedContainer(
-                duration: motionOf(context, AppMotion.standard),
-                curve: AppMotion.curve,
-                width: selected ? 54 : 42,
-                height: 32,
-                decoration: BoxDecoration(
-                  color: selected ? AppColors.ink : Colors.transparent,
-                  borderRadius: BorderRadius.circular(AppRadius.pill),
-                ),
-                child: Center(child: iconWidget),
-              ),
+              SizedBox(height: 32, child: Center(child: iconWidget)),
               const SizedBox(height: 3),
               AnimatedDefaultTextStyle(
                 duration: motionOf(context, AppMotion.standard),

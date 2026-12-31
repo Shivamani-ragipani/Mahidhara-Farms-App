@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
@@ -5,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../config/app_config.dart';
 import '../controllers/app_controller.dart';
+import '../i18n/app_strings.dart';
 import '../models/models.dart';
 import '../services/services.dart';
 import '../services/supabase_service.dart';
@@ -50,6 +53,31 @@ class OrdersScreen extends StatefulWidget {
 
 class _OrdersScreenState extends State<OrdersScreen> {
   String _filter = 'all';
+  Timer? _autoRefresh;
+  Worker? _tabWorker;
+
+  @override
+  void initState() {
+    super.initState();
+    final controller = Get.find<AppController>();
+    // Auto-refresh when Orders opens, whenever the Orders tab is
+    // selected again, and every 20 seconds while it is visible.
+    WidgetsBinding.instance
+        .addPostFrameCallback((_) => controller.refreshAllOrders());
+    _tabWorker = ever<int>(controller.tabIndex, (tab) {
+      if (tab == 3) controller.refreshAllOrders();
+    });
+    _autoRefresh = Timer.periodic(const Duration(seconds: 20), (_) {
+      if (controller.tabIndex.value == 3) controller.refreshAllOrders();
+    });
+  }
+
+  @override
+  void dispose() {
+    _autoRefresh?.cancel();
+    _tabWorker?.dispose();
+    super.dispose();
+  }
 
   static const _filters = [
     ('all', 'All', Icons.list_rounded),
@@ -100,52 +128,61 @@ class _OrdersScreenState extends State<OrdersScreen> {
         }
         final visible =
             controller.orders.where((o) => _matches(o, _filter)).toList();
-        return ListView(
-          padding: const EdgeInsets.fromLTRB(
-              AppSpace.page, AppSpace.xl, AppSpace.page, AppSpace.xxl),
-          children: [
-            const SectionHeader(
-              eyebrow: 'Orders',
-              title: 'Your orders',
-              subtitle: 'Tap an order to see details or withdraw it.',
-            ),
-            const SizedBox(height: AppSpace.md),
-            SizedBox(
-              height: 48,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                children: [
-                  for (final f in _filters)
-                    Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: ChoiceChip(
-                        avatar: Icon(f.$3, size: 18),
-                        label: Text(
-                            '${f.$2} (${controller.orders.where((o) => _matches(o, f.$1)).length})'),
-                        selected: _filter == f.$1,
-                        onSelected: (_) => setState(() => _filter = f.$1),
-                      ),
-                    ),
-                ],
+        return RefreshIndicator(
+          onRefresh: controller.refreshAllOrders,
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(
+                AppSpace.page, AppSpace.xl, AppSpace.page, AppSpace.xxl),
+            children: [
+              const SectionHeader(
+                eyebrow: 'Orders',
+                title: 'Your orders',
+                subtitle:
+                    'Status updates automatically. Pull down to refresh now.',
               ),
-            ),
-            const SizedBox(height: AppSpace.lg),
-            if (visible.isEmpty)
-              const Padding(
-                padding: EdgeInsets.all(AppSpace.xl),
-                child: Text('No orders in this list.',
-                    textAlign: TextAlign.center, style: AppText.bodyMuted),
-              )
-            else
-              for (var i = 0; i < visible.length; i++)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: AppSpace.md),
-                  child: FadeSlideIn(
-                    index: i,
-                    child: _OrderCard(order: visible[i]),
-                  ),
+              const SizedBox(height: AppSpace.md),
+              SizedBox(
+                height: 48,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  children: [
+                    for (final f in _filters)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: ChoiceChip(
+                          avatar: Icon(f.$3,
+                              size: 19,
+                              color: _filter == f.$1
+                                  ? Colors.white
+                                  : AppColors.blueDark),
+                          label: Text(
+                              '${f.$2} (${controller.orders.where((o) => _matches(o, f.$1)).length})'),
+                          selected: _filter == f.$1,
+                          onSelected: (_) => setState(() => _filter = f.$1),
+                        ),
+                      ),
+                  ],
                 ),
-          ],
+              ),
+              const SizedBox(height: AppSpace.lg),
+              if (visible.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.all(AppSpace.xl),
+                  child: Text('No orders in this list.',
+                      textAlign: TextAlign.center, style: AppText.bodyMuted),
+                )
+              else
+                for (var i = 0; i < visible.length; i++)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: AppSpace.md),
+                    child: FadeSlideIn(
+                      index: i,
+                      child: _OrderCard(order: visible[i]),
+                    ),
+                  ),
+            ],
+          ),
         );
       }),
     );
@@ -285,10 +322,13 @@ class _OrderTimeline extends StatelessWidget {
     final server = order.serverOrderStatus ?? '';
     final confirmed = ['confirmed', 'packing', 'out_for_delivery', 'delivered']
         .contains(server);
+    final packing =
+        ['packing', 'out_for_delivery', 'delivered'].contains(server);
     final delivered = server == 'delivered';
     final steps = [
-      (Icons.receipt_long_outlined, 'Placed', true),
+      (Icons.receipt_long_outlined, 'New', true),
       (Icons.verified_outlined, 'Confirmed', confirmed),
+      (Icons.inventory_2_outlined, 'Packing', packing),
       (Icons.home_outlined, 'Delivered', delivered),
     ];
     return Row(
@@ -308,7 +348,7 @@ class _OrderTimeline extends StatelessWidget {
               ),
             ),
           SizedBox(
-            width: 70,
+            width: 62,
             child: Column(
               children: [
                 Container(
@@ -837,6 +877,44 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
             const SizedBox(height: AppSpace.lg),
             _CatalogueCard(controller: controller),
+            const SizedBox(height: AppSpace.lg),
+            // Language dropdown: English (default) / Telugu / Hindi.
+            Obx(() => Container(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpace.lg, vertical: AppSpace.sm),
+                  decoration: BoxDecoration(
+                    color: AppColors.paper,
+                    borderRadius: BorderRadius.circular(AppRadius.lg),
+                    border: Border.all(color: AppColors.hairline),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.translate_rounded,
+                          color: AppColors.blueDark),
+                      const SizedBox(width: AppSpace.md),
+                      Expanded(
+                        child: Text(controller.tr('choose_language'),
+                            style: AppText.body
+                                .copyWith(fontWeight: FontWeight.w700)),
+                      ),
+                      DropdownButton<String>(
+                        value: controller.language.value,
+                        underline: const SizedBox.shrink(),
+                        borderRadius: BorderRadius.circular(AppRadius.md),
+                        items: [
+                          for (final lang in AppStrings.languages)
+                            DropdownMenuItem(
+                              value: lang,
+                              child: Text(AppStrings.languageNames[lang]!),
+                            ),
+                        ],
+                        onChanged: (v) {
+                          if (v != null) controller.setLanguage(v);
+                        },
+                      ),
+                    ],
+                  ),
+                )),
             const SizedBox(height: AppSpace.xxl),
             const SectionHeader(
               eyebrow: 'Saved on this phone',

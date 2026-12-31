@@ -158,8 +158,8 @@ const List<Product> kCatalog = [
     ],
   ),
   // ---- Added from the Mahidhara Farms WhatsApp catalogue (30 Dec 2026).
-  // Prices/MRPs are exactly as shown there. Pack size was not shown for
-  // wheat flour and coriander powder, so those say "1 pack" for now.
+  // Prices/MRPs/pack sizes confirmed from Varun Anna's images and text:
+  // coriander powder 200 g, wheat flour 1 kg. Real pack photos are used.
   Product(
     id: 'turmeric_powder',
     name: 'Turmeric Powder',
@@ -183,7 +183,8 @@ const List<Product> kCatalog = [
     sku: 'SAMBAR-PWDR',
     description:
         'A traditional Indian sambar powder made of dry chilli, toor dal, '
-        'chana dal, daniya, hing and rice.',
+        'chana dal, daniya, hing, rice, fenugreek, cumin, pepper, '
+        'curry leaves, turmeric and salt.',
     usage: 'Add to sambar while cooking.',
     storage: 'Store in an airtight container away from moisture. '
         'Always use a dry spoon.',
@@ -198,12 +199,13 @@ const List<Product> kCatalog = [
     sku: 'CORIANDER-PWDR',
     description:
         'Coriander seeds procured from the Zahirabad area and processed '
-        'in our traditional way.',
+        'in our traditional way. The dried seeds are roasted until '
+        'brownish and ground into a fine powder.',
     usage: 'Curries, dal and vegetable dishes.',
     storage: 'Store in an airtight container away from moisture. '
         'Always use a dry spoon.',
     image: 'assets/images/coriander_powder.jpg',
-    packs: [PackOption('1 pack', 60, mrp: 80)],
+    packs: [PackOption('200 g', 60, mrp: 80)],
   ),
   Product(
     id: 'bath_powder',
@@ -240,7 +242,7 @@ const List<Product> kCatalog = [
     usage: 'Chapati, roti and puri.',
     storage: 'Store in a dry, airtight container.',
     image: 'assets/images/wheat_flour.jpg',
-    packs: [PackOption('1 pack', 70, mrp: 85)],
+    packs: [PackOption('1 kg', 70, mrp: 85)],
   ),
   Product(
     id: 'multigrain_flour',
@@ -299,6 +301,7 @@ const List<Product> kCatalog = [
     localName: 'Rice · price to confirm',
     category: 'Rice',
     pricePending: true,
+    available: false,
     description: 'Rice (biyyam) for everyday meals. Rinse before cooking and '
         'adjust water to the softness your family likes. '
         '(Pack sizes and prices to be confirmed with the company.)',

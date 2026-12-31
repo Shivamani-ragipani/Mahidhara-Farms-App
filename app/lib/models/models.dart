@@ -39,6 +39,9 @@ class Product {
   /// (Biyyam/rice). The UI keeps this visible — never presented as final.
   final bool pricePending;
 
+  /// False = shown as NOT Available, cannot be ordered (Biyyam rice).
+  final bool available;
+
   const Product({
     required this.id,
     required this.name,
@@ -52,6 +55,7 @@ class Product {
     this.tag,
     this.sku,
     this.pricePending = false,
+    this.available = true,
   });
 
   int get startingPrice =>
@@ -69,6 +73,7 @@ class Product {
         'tag': tag,
         'sku': sku,
         'pricePending': pricePending,
+        'available': available,
         'packs': packs.map((p) => p.toJson()).toList(),
       };
 
@@ -87,6 +92,8 @@ class Product {
       sku: j['sku'] as String?,
       pricePending: j['pricePending'] as bool? ??
           localName.toLowerCase().contains('price to confirm'),
+      available:
+          j['id'] == 'biyyam_rice' ? false : (j['available'] as bool? ?? true),
       packs: (j['packs'] as List)
           .map((e) => PackOption.fromJson(Map<String, dynamic>.from(e as Map)))
           .toList(),
@@ -253,9 +260,28 @@ class Order {
 
   /// Customer-safe status text. Old saved orders may still carry the
   /// word "COD" — never show that jargon to customers.
-  String get displayStatus => status.contains('COD')
-      ? 'Order placed — Cash on Delivery, confirmation pending'
-      : status;
+  /// What the customer sees. Always derived from the latest server
+  /// order status first, so a delivered order can never still say
+  /// "confirmation pending" on the list card.
+  String get displayStatus {
+    final pay = serverPaymentStatus;
+    return switch (serverOrderStatus) {
+      'delivered' =>
+        pay == 'collected' ? 'Delivered · Cash Collected' : 'Delivered',
+      'packing' || 'out_for_delivery' => 'Packing your order',
+      'confirmed' =>
+        pay == 'verified' ? 'Confirmed · Payment Verified' : 'Confirmed by us',
+      'cancelled' => 'Withdrawn',
+      'placed' => pay == 'verified'
+          ? 'Payment Verified · confirmation pending'
+          : status.contains('COD') || pay == 'cod_pending'
+              ? 'Order placed — Cash on Delivery, confirmation pending'
+              : status,
+      _ => status.contains('COD')
+          ? 'Order placed — Cash on Delivery, confirmation pending'
+          : status,
+    };
+  }
 
   Order copyWith({
     String? status,

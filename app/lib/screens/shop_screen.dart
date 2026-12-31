@@ -51,15 +51,15 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
       child: CustomScrollView(
         controller: _scroll,
         slivers: [
-          const SliverToBoxAdapter(
+          SliverToBoxAdapter(
             child: Padding(
-              padding: EdgeInsets.fromLTRB(
+              padding: const EdgeInsets.fromLTRB(
                   AppSpace.page, AppSpace.xl, AppSpace.page, 0),
-              child: SectionHeader(
-                eyebrow: 'Shop',
-                title: 'Pick a shelf',
-                subtitle: 'Natural products from our farmer company.',
-              ),
+              child: Obx(() => SectionHeader(
+                    eyebrow: controller.tr('shop'),
+                    title: controller.tr('pick_shelf'),
+                    subtitle: controller.tr('natural_products'),
+                  )),
             ),
           ),
           SliverToBoxAdapter(
@@ -157,7 +157,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                   height: 360,
                   child: EmptyStateView(
                     art: EmptyArt.search,
-                    title: 'No match on this shelf',
+                    title: controller.tr('no_match'),
                     message:
                         'We sell cold-pressed oils, combos, pallilu, karampodi and biyyam. Try another word or browse all products.',
                     actionLabel: 'Show all products',
@@ -235,13 +235,13 @@ class _AllTile extends StatelessWidget {
           children: [
             const BrandMark(size: 30, light: true),
             const Spacer(),
-            const Text('All',
+            Text(Get.find<AppController>().tr('all'),
                 style: TextStyle(
                     fontFamily: 'BricolageGrotesque',
                     fontSize: 17,
                     fontWeight: FontWeight.w700,
                     color: AppColors.onDark)),
-            Text('$count products',
+            Text('$count ${Get.find<AppController>().tr('products')}',
                 style: const TextStyle(
                     fontFamily: 'Manrope',
                     fontSize: 11,

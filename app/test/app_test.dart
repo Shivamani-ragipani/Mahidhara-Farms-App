@@ -227,11 +227,13 @@ void main() {
       expect(controller.deliveryFee, 0);
       expect(controller.total, 800);
 
+      // Biyyam (Rice) is NOT Available: it cannot be added to cart.
       final rice = productById('biyyam_rice')!;
-      controller.addToCart(rice, rice.packs[0]); // +340 -> free delivery
-      expect(controller.subtotal, 1140);
+      expect(rice.available, isFalse);
+      controller.addToCart(rice, rice.packs[0]);
+      expect(controller.subtotal, 800);
       expect(controller.deliveryFee, 0);
-      expect(controller.total, 1140);
+      expect(controller.total, 800);
     });
 
     test('quantity edit and remove', () {
@@ -661,6 +663,10 @@ void main() {
       );
       expect(o.displayStatus, contains('Cash on Delivery'));
       expect(o.displayStatus, isNot(contains('COD')));
+      // Delivered on server must override stale local pending text.
+      final delivered = o.copyWith(
+          serverOrderStatus: 'delivered', serverPaymentStatus: 'collected');
+      expect(delivered.displayStatus, 'Delivered · Cash Collected');
     });
 
     test('support contacts come from database settings, deduped', () {

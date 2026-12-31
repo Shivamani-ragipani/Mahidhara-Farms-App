@@ -26,8 +26,8 @@ class SupportScreen extends StatelessWidget {
           children: [
             const Center(child: BrandMark(size: 84)),
             const SizedBox(height: AppSpace.md),
-            const SectionHeader(
-              eyebrow: 'Customer Support',
+            SectionHeader(
+              eyebrow: controller.tr('support_title'),
               title: 'We are here to help',
               subtitle: 'Call us or message us on WhatsApp. '
                   'Tap a number to call directly.',
@@ -64,7 +64,6 @@ class SupportScreen extends StatelessWidget {
                   const Text('Mahidhara Farms', style: AppText.label),
                   const SizedBox(height: 6),
                   Text(AppConfig.legalName, style: AppText.bodyMuted),
-                  Text(AppConfig.companyAddress, style: AppText.bodyMuted),
                   const SizedBox(height: AppSpace.md),
                   OutlinedButton.icon(
                     onPressed: () => launchUrl(

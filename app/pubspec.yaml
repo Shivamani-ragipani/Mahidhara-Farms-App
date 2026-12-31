@@ -1,7 +1,7 @@
 name: mahidhara_farms
 description: "Mahidhara Farms — farm-to-home ordering app (oils, pallilu, karampodi, biyyam). Orders reach the company on WhatsApp; pay by UPI or Cash on Delivery."
 publish_to: 'none'
-version: 2.7.0+15
+version: 3.0.0+26
 
 environment:
   sdk: '>=3.3.3 <4.0.0'
@@ -49,6 +49,12 @@ flutter:
           weight: 700
         - asset: assets/fonts/BricolageGrotesque-800.ttf
           weight: 800
+    - family: NotoSansDevanagari
+      fonts:
+        - asset: assets/fonts/NotoSansDevanagari-400.ttf
+          weight: 400
+        - asset: assets/fonts/NotoSansDevanagari-600.ttf
+          weight: 600
     - family: NotoSansTelugu
       fonts:
         - asset: assets/fonts/NotoSansTelugu-400.ttf

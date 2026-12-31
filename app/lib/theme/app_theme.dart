@@ -1,16 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-/// Mahidhara Farms v2 design tokens — "White + leaf green (official logo/website)".
+/// Mahidhara Farms v3 design tokens — "Harvest depth" (official logo/website green).
 ///
-/// One palette: sky, deep blue, ink, white/ice. Widgets must use these
-/// semantic tokens — never raw colours — so the whole app can be retuned
-/// from this file alone. See DESIGN-SYSTEM.md for the full rationale.
+/// One palette: leaf green, deep forest green, ink, white/ice. Brand tokens
+/// keep their historic names (`blue`, `sky`, `blueDeep`) so every existing
+/// widget is retuned from this file alone. See DESIGN-SYSTEM.md.
 class AppColors {
   AppColors._();
 
-  // Brand blues
-  static const sky = Color(0xFF4CAF50); // accents, illustration, highlights
+  // Brand greens (historic "blue" names kept for compatibility)
+  static const sky = Color(0xFF4CAF50); // leaf accents, illustration, highlights
   static const skySoft = Color(0xFFC8E6C9);
   static const skyOnDark = Color(0xFF81C784); // sky tuned for text on ink
   static const blue = Color(0xFF1B7A2E); // primary actions (white text 5.9:1)
@@ -101,16 +101,67 @@ class AppShadows {
     BoxShadow(color: Color(0x1407111F), blurRadius: 20, offset: Offset(0, -4)),
   ];
   static const cta = [
-    BoxShadow(color: Color(0x330369A1), blurRadius: 18, offset: Offset(0, 8)),
+    BoxShadow(color: Color(0x401B7A2E), blurRadius: 18, offset: Offset(0, 8)),
+    BoxShadow(color: Color(0x1F0B3D1E), blurRadius: 4, offset: Offset(0, 2)),
+  ];
+  static const hero = [
+    BoxShadow(color: Color(0x380B3D1E), blurRadius: 30, offset: Offset(0, 16)),
+    BoxShadow(color: Color(0x1F0B3D1E), blurRadius: 6, offset: Offset(0, 3)),
+  ];
+  static const tile = [
+    BoxShadow(color: Color(0x140B3D1E), blurRadius: 12, offset: Offset(0, 4)),
   ];
 }
 
-/// Motion identity: 150–350ms, ease-out curves, transform/opacity only.
+/// Brand gradients. Depth comes from one hue family: forest → primary → leaf.
+class AppGradients {
+  AppGradients._();
+
+  /// Deep forest panel (hero slides, premium headers).
+  static const deep = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFF072B14), AppColors.blueDeep, AppColors.blueDark],
+    stops: [0.0, 0.55, 1.0],
+  );
+
+  /// Bright leaf sweep used for winning actions and progress.
+  static const leaf = LinearGradient(
+    begin: Alignment.centerLeft,
+    end: Alignment.centerRight,
+    colors: [AppColors.blueDark, AppColors.blue, AppColors.sky],
+    stops: [0.0, 0.55, 1.0],
+  );
+
+  /// Left-to-right scrim laid over hero photography (9.5:1 text contrast).
+  static const heroScrim = LinearGradient(
+    begin: Alignment.centerLeft,
+    end: Alignment.centerRight,
+    colors: [
+      Color(0xFA0B3D1E),
+      Color(0xE60B3D1E),
+      Color(0x9914532D),
+      Color(0x0014532D),
+    ],
+    stops: [0.0, 0.34, 0.66, 0.92],
+  );
+
+  /// Top-down canvas wash so white cards lift off the page.
+  static const wash = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [AppColors.iceMute, AppColors.paper],
+    stops: [0.0, 1.0],
+  );
+}
+
+/// Motion identity: 150–560ms, ease-out curves, transform/opacity only.
 class AppMotion {
   AppMotion._();
   static const quick = Duration(milliseconds: 160);
   static const standard = Duration(milliseconds: 240);
   static const slow = Duration(milliseconds: 320);
+  static const hero = Duration(milliseconds: 560);
   static const celebration = Duration(milliseconds: 900);
   static const curve = Cubic(0.2, 0, 0, 1);
   static const enter = Curves.easeOutCubic;
@@ -125,7 +176,7 @@ class AppText {
 
   static const _display = 'BricolageGrotesque';
   static const _ui = 'Manrope';
-  static const _fallback = ['NotoSansTelugu', 'Manrope'];
+  static const _fallback = ['NotoSansTelugu', 'NotoSansDevanagari', 'Manrope'];
   static const _tnums = [FontFeature.tabularFigures()];
 
   static const displayHero = TextStyle(
@@ -228,6 +279,16 @@ class AppText {
       letterSpacing: -0.4,
       fontFeatures: _tnums,
       color: AppColors.textPrimary);
+
+  /// Display line used on dark hero photography.
+  static const hero = TextStyle(
+      fontFamily: _display,
+      fontFamilyFallback: _fallback,
+      fontSize: 26,
+      fontWeight: FontWeight.w800,
+      height: 1.04,
+      letterSpacing: -0.4,
+      color: AppColors.onDark);
   static const button = TextStyle(
       fontFamily: _ui,
       fontFamilyFallback: _fallback,
@@ -271,7 +332,8 @@ ThemeData buildAppTheme() {
     scrim: AppColors.scrim,
   );
 
-  OutlineInputBorder border(Color color, [double width = 1]) => OutlineInputBorder(
+  OutlineInputBorder border(Color color, [double width = 1]) =>
+      OutlineInputBorder(
         borderRadius: BorderRadius.circular(AppRadius.md),
         borderSide: BorderSide(color: color, width: width),
       );
@@ -369,8 +431,7 @@ ThemeData buildAppTheme() {
         foregroundColor: AppColors.blueDark,
         minimumSize: const Size(48, 48),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        textStyle:
-            const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700),
+        textStyle: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700),
       ),
     ),
     iconButtonTheme: IconButtonThemeData(
@@ -382,8 +443,7 @@ ThemeData buildAppTheme() {
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: AppColors.paper,
-      contentPadding:
-          const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       border: border(AppColors.hairlineStrong),
       enabledBorder: border(AppColors.hairlineStrong),
       focusedBorder: border(AppColors.blue, 1.6),
@@ -411,21 +471,26 @@ ThemeData buildAppTheme() {
       suffixIconColor: AppColors.textSecondary,
     ),
     chipTheme: ChipThemeData(
-      backgroundColor: AppColors.paper,
-      selectedColor: AppColors.blue,
+      backgroundColor: const Color(0xFFE8F5E9),
+      selectedColor: AppColors.ink,
       disabledColor: AppColors.iceDeep,
       labelStyle: const TextStyle(
-          fontFamily: 'Manrope', fontWeight: FontWeight.w700, fontSize: 14),
+          fontFamily: 'Manrope',
+          fontFamilyFallback: ['NotoSansTelugu', 'NotoSansDevanagari'],
+          fontWeight: FontWeight.w800,
+          fontSize: 15,
+          color: AppColors.ink),
       secondaryLabelStyle: const TextStyle(
           fontFamily: 'Manrope',
-          fontWeight: FontWeight.w700,
-          fontSize: 14,
-          color: AppColors.onDark),
-      side: const BorderSide(color: AppColors.hairlineStrong),
+          fontFamilyFallback: ['NotoSansTelugu', 'NotoSansDevanagari'],
+          fontWeight: FontWeight.w800,
+          fontSize: 15,
+          color: Colors.white),
+      side: const BorderSide(color: Color(0xFF2E7D32), width: 1.2),
       shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.pill)),
       showCheckmark: false,
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
     ),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: AppColors.paper,
@@ -546,8 +611,7 @@ class AppPageTransitionsBuilder extends PageTransitionsBuilder {
     return FadeTransition(
       opacity: curved,
       child: SlideTransition(
-        position: Tween<Offset>(
-                begin: const Offset(0, 0.018), end: Offset.zero)
+        position: Tween<Offset>(begin: const Offset(0, 0.018), end: Offset.zero)
             .animate(curved),
         child: child,
       ),

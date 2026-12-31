@@ -9,6 +9,7 @@ import '../config/app_config.dart';
 import '../controllers/app_controller.dart';
 import '../models/models.dart';
 import '../services/services.dart';
+import '../services/supabase_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/widgets.dart';
 
@@ -148,8 +149,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   ],
                 ),
                 const SizedBox(height: AppSpace.xl),
-                const SectionHeader(
-                  title: 'Delivery details',
+                SectionHeader(
+                  title: Get.find<AppController>().tr('delivery_details'),
                   subtitle: 'Saved on this phone to fill next time quickly.',
                 ),
                 const SizedBox(height: AppSpace.lg),
@@ -158,8 +159,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   textCapitalization: TextCapitalization.words,
                   textInputAction: TextInputAction.next,
                   autofillHints: const [AutofillHints.name],
-                  decoration: const InputDecoration(
-                    labelText: 'Your name',
+                  decoration: InputDecoration(
+                    labelText: Get.find<AppController>().tr('name'),
                     prefixIcon: Icon(Icons.person_outline_rounded),
                   ),
                   validator: Validators.name,
@@ -171,8 +172,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   textInputAction: TextInputAction.next,
                   maxLength: 13,
                   autofillHints: const [AutofillHints.telephoneNumber],
-                  decoration: const InputDecoration(
-                    labelText: 'Mobile number',
+                  decoration: InputDecoration(
+                    labelText: Get.find<AppController>().tr('mobile_number'),
                     hintText: '98765 43210',
                     helperText: 'We will call you about delivery',
                     prefixIcon: Icon(Icons.phone_outlined),
@@ -187,8 +188,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   minLines: 2,
                   textCapitalization: TextCapitalization.sentences,
                   autofillHints: const [AutofillHints.streetAddressLine1],
-                  decoration: const InputDecoration(
-                    labelText: 'Full address',
+                  decoration: InputDecoration(
+                    labelText: Get.find<AppController>().tr('full_address'),
                     hintText: 'House no, street, area, village or town',
                     prefixIcon: Icon(Icons.home_outlined),
                     alignLabelWithHint: true,
@@ -209,8 +210,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                         inputFormatters: [
                           FilteringTextInputFormatter.digitsOnly
                         ],
-                        decoration: const InputDecoration(
-                          labelText: 'Pincode',
+                        decoration: InputDecoration(
+                          labelText: Get.find<AppController>().tr('pincode'),
                           prefixIcon: Icon(Icons.pin_drop_outlined),
                           counterText: '',
                           errorMaxLines: 2,
@@ -223,8 +224,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       child: TextFormField(
                         controller: _landmark,
                         textInputAction: TextInputAction.next,
-                        decoration: const InputDecoration(
-                          labelText: 'Landmark',
+                        decoration: InputDecoration(
+                          labelText: Get.find<AppController>().tr('landmark'),
                           prefixIcon: Icon(Icons.flag_outlined),
                         ),
                       ),
@@ -242,9 +243,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   ),
                 ),
                 const SizedBox(height: AppSpace.xxl),
-                const SectionHeader(
-                  title: 'Payment method',
-                  subtitle: 'Choose how you want to pay.',
+                SectionHeader(
+                  title: Get.find<AppController>().tr('payment_method'),
+                  subtitle: Get.find<AppController>().tr('choose_pay'),
                 ),
                 const SizedBox(height: AppSpace.md),
                 _PaymentCard(
@@ -264,7 +265,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   method: PaymentMethod.cod,
                   selected: _method == PaymentMethod.cod,
                   icon: Icons.payments_outlined,
-                  title: 'Cash on Delivery',
+                  title: controller.tr('cash_on_delivery'),
                   subtitle: 'Pay cash when your order arrives.',
                   onTap: () {
                     HapticFeedback.selectionClick();
@@ -334,8 +335,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                           : FittedBox(
                               fit: BoxFit.scaleDown,
                               child: Text(_method == PaymentMethod.upi
-                                  ? 'Continue to UPI'
-                                  : 'Place order'),
+                                  ? Get.find<AppController>().tr('continue_upi')
+                                  : controller.tr('place_order')),
                             ),
                     ),
                   ),
@@ -446,12 +447,13 @@ class _OrderBill extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
-              Icon(Icons.receipt_long_outlined,
+              const Icon(Icons.receipt_long_outlined,
                   color: AppColors.blueDark, size: 20),
-              SizedBox(width: AppSpace.sm),
-              Text('Order summary', style: AppText.label),
+              const SizedBox(width: AppSpace.sm),
+              Text(Get.find<AppController>().tr('order_summary'),
+                  style: AppText.label),
             ],
           ),
           const SizedBox(height: AppSpace.lg),
@@ -559,11 +561,23 @@ class _UpiPaymentScreenState extends State<UpiPaymentScreen> {
     FocusScope.of(context).unfocus();
     setState(() => _placing = true);
     HapticFeedback.mediumImpact();
+    // Upload payment screenshot to Supabase Storage (private bucket)
+    // so Operations can verify inside the Ops app. Never WhatsApp.
+    String? proofPath;
+    if (_screenshotBytes != null && widget.quoteId != null) {
+      proofPath = await SupabaseService.instance
+          .uploadPaymentProof(widget.quoteId!, _screenshotBytes!);
+      if (proofPath == null) {
+        if (!mounted) return;
+        setState(() => _placing = false);
+        showAppSnack(context,
+            'Screenshot upload failed. Check internet and tap Submit again. Your order is not placed yet.');
+        return;
+      }
+    }
     final noteParts = [
       if (widget.note.isNotEmpty) widget.note,
-      if (_screenshotName != null)
-        'Payment screenshot selected in app: $_screenshotName '
-            '(customer will attach it in WhatsApp)',
+      if (proofPath != null) 'Payment screenshot uploaded in app.',
     ];
     final Order order;
     try {
@@ -574,6 +588,7 @@ class _UpiPaymentScreenState extends State<UpiPaymentScreen> {
         note: noteParts.join('\n'),
         presetId: widget.orderId,
         quoteId: widget.quoteId,
+        paymentProofPath: proofPath,
       );
     } on OrderRejectedException catch (e) {
       if (!mounted) return;
@@ -683,7 +698,7 @@ class _UpiPaymentScreenState extends State<UpiPaymentScreen> {
                 ),
                 child: Column(
                   children: [
-                    Text('AMOUNT TO PAY',
+                    Text(Get.find<AppController>().tr('amount_to_pay'),
                         style: AppText.overline
                             .copyWith(color: AppColors.skyOnDark)),
                     const SizedBox(height: AppSpace.sm),
@@ -751,7 +766,7 @@ class _UpiPaymentScreenState extends State<UpiPaymentScreen> {
                 OutlinedButton.icon(
                   onPressed: _placing ? null : _placeAsCod,
                   icon: const Icon(Icons.payments_outlined, size: 20),
-                  label: const Text('Order with Cash on Delivery'),
+                  label: Text(Get.find<AppController>().tr('order_cash')),
                 ),
               ] else ...[
                 FilledButton.icon(
@@ -803,7 +818,9 @@ class _UpiPaymentScreenState extends State<UpiPaymentScreen> {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text('SCAN TO PAY',
+                                    Text(
+                                        Get.find<AppController>()
+                                            .tr('scan_to_pay'),
                                         style: AppText.overline.copyWith(
                                             color: AppColors.blueDark)),
                                     const SizedBox(height: 2),
@@ -921,9 +938,9 @@ class _UpiPaymentScreenState extends State<UpiPaymentScreen> {
                 ),
               ],
               const SizedBox(height: AppSpace.xl),
-              const SectionHeader(
+              SectionHeader(
                 eyebrow: 'After paying',
-                title: 'Attach payment screenshot',
+                title: Get.find<AppController>().tr('attach_screenshot'),
                 subtitle: 'Attach screenshot. Then tap the green button below.',
               ),
               const SizedBox(height: AppSpace.md),
@@ -945,7 +962,7 @@ class _UpiPaymentScreenState extends State<UpiPaymentScreen> {
                 icon: const Icon(Icons.image_outlined, size: 19),
                 label: Text(
                   _screenshotName == null
-                      ? 'Attach payment screenshot'
+                      ? Get.find<AppController>().tr('attach_screenshot')
                       : 'Screenshot: $_screenshotName',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -970,7 +987,8 @@ class _UpiPaymentScreenState extends State<UpiPaymentScreen> {
                         color: AppColors.ink.withValues(alpha: 0.85),
                         shape: const CircleBorder(),
                         child: IconButton(
-                          tooltip: 'Remove screenshot',
+                          tooltip:
+                              Get.find<AppController>().tr('remove_screenshot'),
                           onPressed: () => setState(() {
                             _screenshotBytes = null;
                             _screenshotName = null;
@@ -1006,7 +1024,7 @@ class _UpiPaymentScreenState extends State<UpiPaymentScreen> {
                             Text('Placing…'),
                           ],
                         )
-                      : const Text('I have paid — place order'),
+                      : Text(Get.find<AppController>().tr('i_have_paid')),
                 ),
               ),
               const SizedBox(height: AppSpace.md),
@@ -1063,7 +1081,7 @@ class _OrderSuccessScreenState extends State<OrderSuccessScreen> {
           padding: EdgeInsets.zero,
           children: [
             Container(
-              color: AppColors.iceDeep,
+              decoration: const BoxDecoration(gradient: AppGradients.wash),
               child: SafeArea(
                 bottom: false,
                 child: Padding(
@@ -1100,13 +1118,16 @@ class _OrderSuccessScreenState extends State<OrderSuccessScreen> {
                         padding: const EdgeInsets.symmetric(
                             horizontal: 12, vertical: 6),
                         decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.10),
+                          color: AppColors.paper,
                           borderRadius: BorderRadius.circular(AppRadius.pill),
-                          border: Border.all(color: AppColors.hairlineOnDark),
+                          border:
+                              Border.all(color: AppColors.hairlineStrong),
+                          boxShadow: AppShadows.tile,
                         ),
                         child: Text('Order ID · ${order.id}',
-                            style: AppText.label
-                                .copyWith(color: AppColors.onDark)),
+                            style: AppText.label.copyWith(
+                                color: AppColors.blueDeep,
+                                fontWeight: FontWeight.w800)),
                       ),
                       const SizedBox(height: AppSpace.md),
                       StatusChip(status: order.displayStatus),
@@ -1210,7 +1231,8 @@ class _OrderSuccessScreenState extends State<OrderSuccessScreen> {
                   const SizedBox(height: AppSpace.sm),
                   OutlinedButton(
                     onPressed: () => _leaveTo(3),
-                    child: const Text('View my orders'),
+                    child:
+                        Text(Get.find<AppController>().tr('view_orders')),
                   ),
                   const SizedBox(height: AppSpace.sm),
                   const Center(

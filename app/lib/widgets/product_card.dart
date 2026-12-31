@@ -182,10 +182,10 @@ class _ProductCardState extends State<ProductCard> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(product.name,
+                          Obx(() => Text(controller.productName(product),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: AppText.cardTitle),
+                              style: AppText.cardTitle)),
                           const SizedBox(height: 2),
                           Text(subtitle,
                               maxLines: 1,
@@ -247,52 +247,82 @@ class _ProductCardState extends State<ProductCard> {
                                     child: child,
                                   ),
                                 ),
-                                child: item == null
+                                child: !product.available
                                     ? SizedBox(
-                                        key: const ValueKey('add'),
+                                        key: const ValueKey('not-available'),
                                         width: double.infinity,
                                         child: FilledButton(
-                                          onPressed: () {
-                                            HapticFeedback.mediumImpact();
-                                            controller.addToCart(product, pack);
-                                          },
+                                          onPressed: null,
                                           style: FilledButton.styleFrom(
                                             minimumSize:
                                                 const Size.fromHeight(48),
                                             padding: EdgeInsets.zero,
-                                            backgroundColor: AppColors.blue,
-                                            foregroundColor: Colors.white,
+                                            disabledBackgroundColor:
+                                                const Color(0xFFB0BEC5),
+                                            disabledForegroundColor:
+                                                Colors.white,
                                             shape: RoundedRectangleBorder(
                                               borderRadius:
                                                   BorderRadius.circular(14),
-                                              side: const BorderSide(
-                                                  color:
-                                                      AppColors.hairlineStrong),
                                             ),
                                           ),
-                                          child: const Row(
-                                            mainAxisAlignment:
-                                                MainAxisAlignment.center,
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: [
-                                              Icon(Icons.add_rounded, size: 18),
-                                              SizedBox(width: 3),
-                                              Text('ADD',
-                                                  style: TextStyle(
-                                                      fontSize: 15,
-                                                      fontWeight:
-                                                          FontWeight.w800)),
-                                            ],
-                                          ),
+                                          child: Obx(() => Text(
+                                              controller.tr('not_available'),
+                                              style: const TextStyle(
+                                                  fontSize: 15,
+                                                  fontWeight:
+                                                      FontWeight.w900))),
                                         ),
                                       )
-                                    : QtyStepper(
-                                        key: const ValueKey('qty'),
-                                        expand: true,
-                                        qty: item.qty,
-                                        onChanged: (q) =>
-                                            controller.setQty(item, q),
-                                      ),
+                                    : item == null
+                                        ? SizedBox(
+                                            key: const ValueKey('add'),
+                                            width: double.infinity,
+                                            child: FilledButton(
+                                              onPressed: () {
+                                                HapticFeedback.mediumImpact();
+                                                controller.addToCart(
+                                                    product, pack);
+                                              },
+                                              style: FilledButton.styleFrom(
+                                                minimumSize:
+                                                    const Size.fromHeight(48),
+                                                padding: EdgeInsets.zero,
+                                                backgroundColor: AppColors.blue,
+                                                foregroundColor: Colors.white,
+                                                shape: RoundedRectangleBorder(
+                                                  borderRadius:
+                                                      BorderRadius.circular(14),
+                                                  side: const BorderSide(
+                                                      color: AppColors
+                                                          .hairlineStrong),
+                                                ),
+                                              ),
+                                              child: Row(
+                                                mainAxisAlignment:
+                                                    MainAxisAlignment.center,
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  Icon(Icons.add_rounded,
+                                                      size: 18),
+                                                  SizedBox(width: 3),
+                                                  Obx(() => Text(
+                                                      controller.tr('add'),
+                                                      style: TextStyle(
+                                                          fontSize: 15,
+                                                          fontWeight: FontWeight
+                                                              .w800))),
+                                                ],
+                                              ),
+                                            ),
+                                          )
+                                        : QtyStepper(
+                                            key: const ValueKey('qty'),
+                                            expand: true,
+                                            qty: item.qty,
+                                            onChanged: (q) =>
+                                                controller.setQty(item, q),
+                                          ),
                               );
                             }),
                           ),

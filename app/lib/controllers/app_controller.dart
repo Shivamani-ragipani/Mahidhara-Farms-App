@@ -7,6 +7,7 @@ import 'dart:math';
 
 import '../config/app_config.dart';
 import '../data/catalog.dart';
+import '../i18n/app_strings.dart';
 import '../models/models.dart';
 import '../services/services.dart';
 import '../services/supabase_service.dart';
@@ -23,6 +24,32 @@ class AppController extends GetxController {
   final RxBool loaded = false.obs;
   final RxInt tabIndex = 0.obs;
   final RxString searchQuery = ''.obs;
+
+  /// App language: 'en' default, 'te' Telugu, 'hi' Hindi. Saved on phone.
+  final RxString language = 'en'.obs;
+  String tr(String key) => AppStrings.t(language.value, key);
+  String productName(Product p) =>
+      AppStrings.productName(language.value, p.id, p.name);
+  String productDesc(Product p) =>
+      AppStrings.productDesc(language.value, p.id, p.description);
+
+  Future<void> setLanguage(String lang) async {
+    if (!AppStrings.languages.contains(lang)) lang = 'en';
+    language.value = lang;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('mf_language_v1', lang);
+  }
+
+  /// T button: English -> Telugu -> Hindi -> English.
+  Future<void> cycleLanguage() {
+    final next = switch (language.value) {
+      'en' => 'te',
+      'te' => 'hi',
+      _ => 'en',
+    };
+    return setLanguage(next);
+  }
+
   final RxString category = 'All'.obs;
 
   /// Incremented on every add-to-cart so the badge can bounce.
@@ -49,6 +76,11 @@ class AppController extends GetxController {
   }
 
   Future<void> load() async {
+    final prefs = await SharedPreferences.getInstance();
+    final savedLang = prefs.getString('mf_language_v1');
+    if (savedLang != null && AppStrings.languages.contains(savedLang)) {
+      language.value = savedLang;
+    }
     cart.assignAll(await store.loadCart());
     orders.assignAll(await store.loadOrders());
     feedback.assignAll(await store.loadFeedback());
@@ -174,6 +206,7 @@ class AppController extends GetxController {
   static const int maxQtyPerItem = 99;
 
   void addToCart(Product product, PackOption pack, {int qty = 1}) {
+    if (!product.available) return; // NOT Available products cannot be ordered
     final existing = cartItemFor(product.id, pack.label);
     if (existing != null) {
       existing.qty = (existing.qty + qty).clamp(1, maxQtyPerItem);
@@ -306,6 +339,7 @@ class AppController extends GetxController {
     String note = '',
     String? presetId,
     String? quoteId,
+    String? paymentProofPath,
   }) async {
     if (_placingOrder) {
       throw const OrderRejectedException(
@@ -320,6 +354,7 @@ class AppController extends GetxController {
         note: note,
         presetId: presetId,
         quoteId: quoteId,
+        paymentProofPath: paymentProofPath,
       );
     } finally {
       _placingOrder = false;
@@ -333,6 +368,7 @@ class AppController extends GetxController {
     String note = '',
     String? presetId,
     String? quoteId,
+    String? paymentProofPath,
   }) async {
     final now = DateTime.now();
     // Idempotency: every order (COD included) carries a stable client
@@ -355,6 +391,7 @@ class AppController extends GetxController {
       );
       payload['p_request_id'] = await persistedRequestId();
       payload['p_quote_id'] = quoteId;
+      payload['p_payment_proof_path'] = paymentProofPath;
       final result = await SupabaseService.instance.placeOrder(payload);
       if (result is PlaceOrderRejected) {
         // Server said no: honest error, cart intact, no fake success.
@@ -451,6 +488,27 @@ class AppController extends GetxController {
     orders.refresh();
     await store.saveOrders(orders.toList());
     return true;
+  }
+
+  bool _refreshingOrders = false;
+
+  /// Auto-refresh: pull latest status for every saved order from
+  /// Supabase. Safe to call often; concurrent calls are merged.
+  Future<void> refreshAllOrders() async {
+    if (_refreshingOrders || !supabaseConfigured || orders.isEmpty) return;
+    _refreshingOrders = true;
+    try {
+      final snapshot = orders.toList();
+      await Future.wait([
+        for (final o in snapshot)
+          if (o.isServerSaved) refreshOrderStatus(o),
+      ]);
+      orders.refresh();
+    } catch (_) {
+      // Keep showing saved orders; next refresh will retry.
+    } finally {
+      _refreshingOrders = false;
+    }
   }
 
   /// True while the customer may still withdraw this order in the app
