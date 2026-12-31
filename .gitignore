@@ -1,5 +1,6 @@
 # Keep Markdown documentation local.
 *.md
+!/README.md
 
 # Local environment and machine-specific configuration.
 .env*
