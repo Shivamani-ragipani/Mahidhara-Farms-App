@@ -40,7 +40,10 @@ class SupportButtons extends StatelessWidget {
           child: FilledButton.icon(
             onPressed: () => _openWhatsApp(context, contact),
             icon: const Icon(Icons.chat_rounded, size: 20),
-            label: const Text('WhatsApp'),
+            label: const FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text('WhatsApp', maxLines: 1, softWrap: false),
+            ),
             style: FilledButton.styleFrom(
               backgroundColor: AppColors.whatsapp,
               foregroundColor: AppColors.onDark,
@@ -53,7 +56,10 @@ class SupportButtons extends StatelessWidget {
           child: OutlinedButton.icon(
             onPressed: () => _call(context, contact),
             icon: const Icon(Icons.call_rounded, size: 20),
-            label: const Text('Call us'),
+            label: const FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text('Call us', maxLines: 1, softWrap: false),
+            ),
             style: OutlinedButton.styleFrom(
               minimumSize: const Size.fromHeight(54),
             ),
@@ -84,8 +90,11 @@ class SupportContactCard extends StatelessWidget {
                   color: AppColors.iceDeep,
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(Icons.support_agent_rounded,
-                    color: AppColors.blueDark, size: 26),
+                child: const Icon(
+                  Icons.support_agent_rounded,
+                  color: AppColors.blueDark,
+                  size: 26,
+                ),
               ),
               const SizedBox(width: AppSpace.md),
               Expanded(
@@ -134,8 +143,11 @@ class SupportHelpBlock extends StatelessWidget {
         children: [
           const Row(
             children: [
-              Icon(Icons.support_agent_rounded,
-                  color: AppColors.blueDark, size: 22),
+              Icon(
+                Icons.support_agent_rounded,
+                color: AppColors.blueDark,
+                size: 22,
+              ),
               SizedBox(width: AppSpace.sm),
               Expanded(
                 child: Text('Need help? Talk to us', style: AppText.label),

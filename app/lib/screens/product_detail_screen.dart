@@ -10,14 +10,19 @@ import '../widgets/widgets.dart';
 
 class ProductDetailScreen extends StatefulWidget {
   final Product product;
-  const ProductDetailScreen({super.key, required this.product});
+  final int initialPackIndex;
+  const ProductDetailScreen({
+    super.key,
+    required this.product,
+    this.initialPackIndex = 0,
+  });
 
   @override
   State<ProductDetailScreen> createState() => _ProductDetailScreenState();
 }
 
 class _ProductDetailScreenState extends State<ProductDetailScreen> {
-  int _packIndex = 0;
+  late int _packIndex = widget.initialPackIndex;
   int _qty = 1;
   final _scroll = ScrollController();
   bool _showTitle = false;
@@ -50,8 +55,10 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
   /// "₹40 / 100 ml" clarity derived from the pack label (display only).
   String? _perUnit(PackOption pack) {
-    final m = RegExp(r'^([\d.]+)\s*(ml|l|g|kg)$', caseSensitive: false)
-        .firstMatch(pack.label.trim());
+    final m = RegExp(
+      r'^([\d.]+)\s*(ml|l|g|kg)$',
+      caseSensitive: false,
+    ).firstMatch(pack.label.trim());
     if (m == null) return null;
     final value = double.tryParse(m.group(1)!);
     if (value == null || value == 0) return null;
@@ -115,10 +122,14 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             title: AnimatedOpacity(
               opacity: _showTitle ? 1 : 0,
               duration: motionOf(context, AppMotion.quick),
-              child: Obx(() => Text(controller.productName(product),
+              child: Obx(
+                () => Text(
+                  controller.productName(product),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: AppText.title.copyWith(fontSize: 18))),
+                  style: AppText.title.copyWith(fontSize: 18),
+                ),
+              ),
             ),
             actions: [
               Center(
@@ -127,8 +138,11 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   tooltip: 'View cart',
                   onPressed: () => _openCart(controller),
                   badgeChild: const CartBadge(
-                    child: Icon(Icons.shopping_bag_outlined,
-                        size: 22, color: AppColors.textPrimary),
+                    child: Icon(
+                      Icons.shopping_bag_outlined,
+                      size: 22,
+                      color: AppColors.textPrimary,
+                    ),
                   ),
                 ),
               ),
@@ -138,18 +152,26 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             ],
             flexibleSpace: FlexibleSpaceBar(
               collapseMode: CollapseMode.parallax,
-              background: _DetailHero(product: product),
+              background: _DetailHero(product: product, pack: pack),
             ),
           ),
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(
-                  AppSpace.page, AppSpace.xl, AppSpace.page, AppSpace.xxl),
+                AppSpace.page,
+                AppSpace.xl,
+                AppSpace.page,
+                AppSpace.xxl,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Obx(() => Text(controller.productName(product),
-                      style: AppText.display)),
+                  Obx(
+                    () => Text(
+                      controller.productName(product),
+                      style: AppText.display,
+                    ),
+                  ),
                   const SizedBox(height: AppSpace.xs),
                   Text(product.localName, style: AppText.bodyMuted),
                   const SizedBox(height: AppSpace.lg),
@@ -180,8 +202,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                     const NoteBanner(
                       icon: Icons.info_outline_rounded,
                       title: 'Price to confirm',
-                      body:
-                          'Biyyam (rice) pack prices are still indicative and will be confirmed by the company. The amount shown is not final.',
+                      body: 'Biyyam (rice) pack prices are still indicative and will be confirmed by the company. The amount shown is not final.',
                       tone: NoteTone.warning,
                     ),
                   ],
@@ -190,18 +211,21 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                     NoteBanner(
                       icon: Icons.block_rounded,
                       title: controller.tr('not_available'),
-                      body:
-                          'Biyyam (Rice) is not available right now. Please choose another product.',
+                      body: 'Biyyam (Rice) is not available right now. Please choose another product.',
                       tone: NoteTone.warning,
                     ),
                   ],
                   const SizedBox(height: AppSpace.xl),
-                  Obx(() => AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 350),
-                        child: Text(controller.productDesc(product),
-                            key: ValueKey(controller.language.value),
-                            style: AppText.body),
-                      )),
+                  Obx(
+                    () => AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 350),
+                      child: Text(
+                        controller.productDesc(product),
+                        key: ValueKey(controller.language.value),
+                        style: AppText.body,
+                      ),
+                    ),
+                  ),
                   const SizedBox(height: AppSpace.xxl),
                   InfoTile(
                     icon: Icons.restaurant_outlined,
@@ -225,7 +249,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   ),
                   const SizedBox(height: AppSpace.md),
                   SizedBox(
-                    height: 172 +
+                    height:
+                        172 +
                         94 +
                         60 *
                             MediaQuery.textScalerOf(context)
@@ -243,7 +268,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                           product: relatedList[i],
                           onTap: () => Navigator.of(context).push(
                             appRoute(
-                                ProductDetailScreen(product: relatedList[i])),
+                              ProductDetailScreen(product: relatedList[i]),
+                            ),
                           ),
                         ),
                       ),
@@ -259,7 +285,11 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         top: false,
         child: Container(
           padding: const EdgeInsets.fromLTRB(
-              AppSpace.page, AppSpace.md, AppSpace.page, AppSpace.md),
+            AppSpace.page,
+            AppSpace.md,
+            AppSpace.page,
+            AppSpace.md,
+          ),
           decoration: const BoxDecoration(
             color: AppColors.paper,
             border: Border(top: BorderSide(color: AppColors.hairline)),
@@ -296,7 +326,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: AppText.caption.copyWith(
-                            fontFeatures: const [FontFeature.tabularFigures()]),
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
                       ),
                     ],
                   ),
@@ -313,8 +344,10 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                       transitionBuilder: (child, animation) => FadeTransition(
                         opacity: animation,
                         child: ScaleTransition(
-                          scale:
-                              Tween(begin: 0.96, end: 1.0).animate(animation),
+                          scale: Tween(
+                            begin: 0.96,
+                            end: 1.0,
+                          ).animate(animation),
                           child: child,
                         ),
                       ),
@@ -323,51 +356,64 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                               key: const ValueKey('not-available'),
                               onPressed: null,
                               style: FilledButton.styleFrom(
-                                disabledBackgroundColor:
-                                    const Color(0xFFB0BEC5),
+                                disabledBackgroundColor: const Color(
+                                  0xFFB0BEC5,
+                                ),
                                 disabledForegroundColor: Colors.white,
                                 shape: RoundedRectangleBorder(
-                                    borderRadius:
-                                        BorderRadius.circular(AppRadius.md)),
+                                  borderRadius: BorderRadius.circular(
+                                    AppRadius.md,
+                                  ),
+                                ),
                               ),
-                              child: Obx(() => Text(
+                              child: Obx(
+                                () => Text(
                                   controller.tr('not_available'),
                                   style: const TextStyle(
-                                      fontSize: 17,
-                                      fontWeight: FontWeight.w900))),
+                                    fontSize: 17,
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                ),
+                              ),
                             )
                           : item == null
-                              ? FilledButton(
-                                  key: const ValueKey('add-to-cart'),
-                                  onPressed: () => _addToCart(controller),
-                                  style: FilledButton.styleFrom(
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 12),
-                                    shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(
-                                            AppRadius.md)),
-                                  ),
-                                  child: FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Icon(Icons.add_shopping_cart_rounded,
-                                            size: 19),
-                                        SizedBox(width: 8),
-                                        Obx(() =>
-                                            Text(controller.tr('add_to_cart'))),
-                                      ],
-                                    ),
-                                  ),
-                                )
-                              : QtyStepper(
-                                  key: const ValueKey('in-cart-stepper'),
-                                  expand: true,
-                                  filled: true,
-                                  qty: item.qty,
-                                  onChanged: (q) => controller.setQty(item, q),
+                          ? FilledButton(
+                              key: const ValueKey('add-to-cart'),
+                              onPressed: () => _addToCart(controller),
+                              style: FilledButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
                                 ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(
+                                    AppRadius.md,
+                                  ),
+                                ),
+                              ),
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.add_shopping_cart_rounded,
+                                      size: 19,
+                                    ),
+                                    SizedBox(width: 8),
+                                    Obx(
+                                      () => Text(controller.tr('add_to_cart')),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            )
+                          : QtyStepper(
+                              key: const ValueKey('in-cart-stepper'),
+                              expand: true,
+                              filled: true,
+                              qty: item.qty,
+                              onChanged: (q) => controller.setQty(item, q),
+                            ),
                     ),
                   ),
                 ),
@@ -382,14 +428,19 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
 class _DetailHero extends StatelessWidget {
   final Product product;
-  const _DetailHero({required this.product});
+  final PackOption pack;
+  const _DetailHero({required this.product, required this.pack});
 
   @override
   Widget build(BuildContext context) {
     return Container(
       color: AppColors.ice,
       padding: const EdgeInsets.fromLTRB(
-          AppSpace.page, 60, AppSpace.page, AppSpace.md),
+        AppSpace.page,
+        60,
+        AppSpace.page,
+        AppSpace.md,
+      ),
       child: Tilt3D(
         maxTiltDegrees: 8,
         child: Container(
@@ -403,7 +454,16 @@ class _DetailHero extends StatelessWidget {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              ProductImage(product: product, fit: BoxFit.cover),
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 280),
+                child: ProductImage(
+                  key: ValueKey(pack.image ?? product.image),
+                  product: product,
+                  imageOverride: pack.image,
+                  heroTag: 'product-${product.id}-${pack.label}',
+                  fit: BoxFit.cover,
+                ),
+              ),
               const DecoratedBox(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
@@ -418,20 +478,24 @@ class _DetailHero extends StatelessWidget {
                 left: AppSpace.md,
                 top: AppSpace.md,
                 child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.ink.withValues(alpha: 0.9),
                     borderRadius: BorderRadius.circular(AppRadius.pill),
                   ),
-                  child: Text(product.category.toUpperCase(),
-                      style: const TextStyle(
-                        fontFamily: 'Manrope',
-                        color: AppColors.onDark,
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0.9,
-                      )),
+                  child: Text(
+                    product.category.toUpperCase(),
+                    style: const TextStyle(
+                      fontFamily: 'Manrope',
+                      color: AppColors.onDark,
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.9,
+                    ),
+                  ),
                 ),
               ),
               if (product.pricePending)
@@ -472,10 +536,13 @@ class _PriceBlock extends StatelessWidget {
             Text(formatInr(pack.price), style: AppText.priceLarge),
             if (mrp != null && !pending) ...[
               const SizedBox(width: AppSpace.sm),
-              Text(formatInr(mrp),
-                  style: AppText.bodyMuted.copyWith(
-                      decoration: TextDecoration.lineThrough,
-                      color: AppColors.textTertiary)),
+              Text(
+                formatInr(mrp),
+                style: AppText.bodyMuted.copyWith(
+                  decoration: TextDecoration.lineThrough,
+                  color: AppColors.textTertiary,
+                ),
+              ),
             ],
             if (discount != null) ...[
               const SizedBox(width: AppSpace.sm),
@@ -485,12 +552,15 @@ class _PriceBlock extends StatelessWidget {
                   color: AppColors.sky,
                   borderRadius: BorderRadius.circular(AppRadius.pill),
                 ),
-                child: Text('$discount% off',
-                    style: const TextStyle(
-                        fontFamily: 'Manrope',
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.ink)),
+                child: Text(
+                  '$discount% off',
+                  style: const TextStyle(
+                    fontFamily: 'Manrope',
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.ink,
+                  ),
+                ),
               ),
             ],
           ],
@@ -500,10 +570,11 @@ class _PriceBlock extends StatelessWidget {
           pending
               ? 'Indicative price · to be confirmed by the company'
               : mrp != null && mrp > pack.price
-                  ? 'MRP ${formatInr(mrp)} · You save ${formatInr(mrp - pack.price)}${perUnit != null ? ' · $perUnit' : ''}'
-                  : (perUnit ?? 'Inclusive of all taxes'),
+              ? 'MRP ${formatInr(mrp)} · You save ${formatInr(mrp - pack.price)}${perUnit != null ? ' · $perUnit' : ''}'
+              : (perUnit ?? 'Inclusive of all taxes'),
           style: AppText.caption.copyWith(
-              color: pending ? AppColors.warning : AppColors.textSecondary),
+            color: pending ? AppColors.warning : AppColors.textSecondary,
+          ),
         ),
       ],
     );
@@ -558,31 +629,42 @@ class _PackCard extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   if (selected) ...[
-                    const Icon(Icons.check_circle_rounded,
-                        size: 16, color: AppColors.blue),
+                    const Icon(
+                      Icons.check_circle_rounded,
+                      size: 16,
+                      color: AppColors.blue,
+                    ),
                     const SizedBox(width: 4),
                   ],
-                  Text(pack.label,
-                      style: AppText.label.copyWith(
-                          fontSize: 15,
-                          color: selected
-                              ? AppColors.blueDeep
-                              : AppColors.textPrimary)),
+                  Text(
+                    pack.label,
+                    style: AppText.label.copyWith(
+                      fontSize: 15,
+                      color: selected
+                          ? AppColors.blueDeep
+                          : AppColors.textPrimary,
+                    ),
+                  ),
                 ],
               ),
               const SizedBox(height: 3),
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(formatInr(pack.price),
-                      style: AppText.price.copyWith(fontSize: 14.5)),
+                  Text(
+                    formatInr(pack.price),
+                    style: AppText.price.copyWith(fontSize: 14.5),
+                  ),
                   if (pack.mrp != null && !pending) ...[
                     const SizedBox(width: 5),
-                    Text(formatInr(pack.mrp!),
-                        style: AppText.caption.copyWith(
-                            fontSize: 11.5,
-                            decoration: TextDecoration.lineThrough,
-                            color: AppColors.textTertiary)),
+                    Text(
+                      formatInr(pack.mrp!),
+                      style: AppText.caption.copyWith(
+                        fontSize: 11.5,
+                        decoration: TextDecoration.lineThrough,
+                        color: AppColors.textTertiary,
+                      ),
+                    ),
                   ],
                 ],
               ),
@@ -590,9 +672,9 @@ class _PackCard extends StatelessWidget {
               Text(
                 pending ? 'Indicative' : (perUnit ?? ''),
                 style: AppText.caption.copyWith(
-                    fontSize: 11.5,
-                    color:
-                        pending ? AppColors.warning : AppColors.textSecondary),
+                  fontSize: 11.5,
+                  color: pending ? AppColors.warning : AppColors.textSecondary,
+                ),
               ),
             ],
           ),

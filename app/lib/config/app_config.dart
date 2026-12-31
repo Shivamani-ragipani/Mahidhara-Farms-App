@@ -8,7 +8,7 @@ class AppConfig {
   AppConfig._();
 
   static const String companyName = 'Mahidhara Farms';
-  static const String appVersion = '3.0.0';
+  static const String appVersion = '3.2.0';
   static const String tagline =
       'Seed to plate — cold-pressed oils & natural products';
   static const String legalName =

@@ -26,7 +26,7 @@ const _months = [
   'Sep',
   'Oct',
   'Nov',
-  'Dec'
+  'Dec',
 ];
 
 String formatOrderDate(DateTime d) {
@@ -62,8 +62,9 @@ class _OrdersScreenState extends State<OrdersScreen> {
     final controller = Get.find<AppController>();
     // Auto-refresh when Orders opens, whenever the Orders tab is
     // selected again, and every 20 seconds while it is visible.
-    WidgetsBinding.instance
-        .addPostFrameCallback((_) => controller.refreshAllOrders());
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => controller.refreshAllOrders(),
+    );
     _tabWorker = ever<int>(controller.tabIndex, (tab) {
       if (tab == 3) controller.refreshAllOrders();
     });
@@ -110,15 +111,18 @@ class _OrdersScreenState extends State<OrdersScreen> {
             children: [
               const Padding(
                 padding: EdgeInsets.fromLTRB(
-                    AppSpace.page, AppSpace.xl, AppSpace.page, 0),
+                  AppSpace.page,
+                  AppSpace.xl,
+                  AppSpace.page,
+                  0,
+                ),
                 child: SectionHeader(eyebrow: 'Orders', title: 'Your orders'),
               ),
               Expanded(
                 child: EmptyStateView(
                   art: EmptyArt.orders,
                   title: 'No orders yet',
-                  message:
-                      'Orders you place are saved here. We confirm every order.',
+                  message: 'Orders you place are saved here. We confirm every order.',
                   actionLabel: 'Browse products',
                   onAction: () => controller.tabIndex.value = 0,
                 ),
@@ -126,14 +130,19 @@ class _OrdersScreenState extends State<OrdersScreen> {
             ],
           );
         }
-        final visible =
-            controller.orders.where((o) => _matches(o, _filter)).toList();
+        final visible = controller.orders
+            .where((o) => _matches(o, _filter))
+            .toList();
         return RefreshIndicator(
           onRefresh: controller.refreshAllOrders,
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(
-                AppSpace.page, AppSpace.xl, AppSpace.page, AppSpace.xxl),
+              AppSpace.page,
+              AppSpace.xl,
+              AppSpace.page,
+              AppSpace.xxl,
+            ),
             children: [
               const SectionHeader(
                 eyebrow: 'Orders',
@@ -151,13 +160,16 @@ class _OrdersScreenState extends State<OrdersScreen> {
                       Padding(
                         padding: const EdgeInsets.only(right: 8),
                         child: ChoiceChip(
-                          avatar: Icon(f.$3,
-                              size: 19,
-                              color: _filter == f.$1
-                                  ? Colors.white
-                                  : AppColors.blueDark),
+                          avatar: Icon(
+                            f.$3,
+                            size: 19,
+                            color: _filter == f.$1
+                                ? Colors.white
+                                : AppColors.blueDark,
+                          ),
                           label: Text(
-                              '${f.$2} (${controller.orders.where((o) => _matches(o, f.$1)).length})'),
+                            '${f.$2} (${controller.orders.where((o) => _matches(o, f.$1)).length})',
+                          ),
                           selected: _filter == f.$1,
                           onSelected: (_) => setState(() => _filter = f.$1),
                         ),
@@ -169,8 +181,11 @@ class _OrdersScreenState extends State<OrdersScreen> {
               if (visible.isEmpty)
                 const Padding(
                   padding: EdgeInsets.all(AppSpace.xl),
-                  child: Text('No orders in this list.',
-                      textAlign: TextAlign.center, style: AppText.bodyMuted),
+                  child: Text(
+                    'No orders in this list.',
+                    textAlign: TextAlign.center,
+                    style: AppText.bodyMuted,
+                  ),
                 )
               else
                 for (var i = 0; i < visible.length; i++)
@@ -210,11 +225,14 @@ class _OrderCard extends StatelessWidget {
             Row(
               children: [
                 Expanded(
-                  child: Text(order.id,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppText.label.copyWith(
-                          fontFeatures: const [FontFeature.tabularFigures()])),
+                  child: Text(
+                    order.id,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppText.label.copyWith(
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
                 ),
                 const SizedBox(width: AppSpace.sm),
                 Text(_shortDate(order.createdAt), style: AppText.caption),
@@ -222,8 +240,9 @@ class _OrderCard extends StatelessWidget {
             ),
             const SizedBox(height: AppSpace.sm),
             Align(
-                alignment: Alignment.centerLeft,
-                child: StatusChip(status: order.displayStatus)),
+              alignment: Alignment.centerLeft,
+              child: StatusChip(status: order.displayStatus),
+            ),
             const SizedBox(height: AppSpace.md),
             for (final item in preview)
               Padding(
@@ -235,22 +254,27 @@ class _OrderCard extends StatelessWidget {
                       child: Text(
                         '${item.name} (${item.packLabel}) × ${item.qty}',
                         style: AppText.bodyMuted.copyWith(
-                            color: AppColors.textPrimary, fontSize: 13.5),
+                          color: AppColors.textPrimary,
+                          fontSize: 13.5,
+                        ),
                       ),
                     ),
                     const SizedBox(width: AppSpace.sm),
-                    Text(formatInr(item.lineTotal),
-                        style: AppText.caption.copyWith(
-                            color: AppColors.textPrimary,
-                            fontFeatures: const [
-                              FontFeature.tabularFigures()
-                            ])),
+                    Text(
+                      formatInr(item.lineTotal),
+                      style: AppText.caption.copyWith(
+                        color: AppColors.textPrimary,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
                   ],
                 ),
               ),
             if (extra > 0)
-              Text('+ $extra more item${extra == 1 ? '' : 's'}',
-                  style: AppText.caption),
+              Text(
+                '+ $extra more item${extra == 1 ? '' : 's'}',
+                style: AppText.caption,
+              ),
             const Padding(
               padding: EdgeInsets.symmetric(vertical: AppSpace.md),
               child: Divider(),
@@ -265,8 +289,10 @@ class _OrderCard extends StatelessWidget {
                     style: AppText.caption,
                   ),
                 ),
-                Text(formatInr(order.total),
-                    style: AppText.price.copyWith(fontSize: 17)),
+                Text(
+                  formatInr(order.total),
+                  style: AppText.price.copyWith(fontSize: 17),
+                ),
               ],
             ),
             const SizedBox(height: AppSpace.md),
@@ -290,16 +316,21 @@ class _OrderCard extends StatelessWidget {
                     icon: const Icon(Icons.replay_rounded, size: 18),
                     label: const Text('Reorder'),
                     style: OutlinedButton.styleFrom(
-                        minimumSize: const Size.fromHeight(48)),
+                      minimumSize: const Size.fromHeight(48),
+                    ),
                   ),
                 ),
                 const SizedBox(width: AppSpace.md),
                 Expanded(
                   child: FilledButton(
-                    onPressed: () => Navigator.of(context).push(appRoute(
-                        OrderDetailScreen(orderId: order.id, initial: order))),
+                    onPressed: () => Navigator.of(context).push(
+                      appRoute(
+                        OrderDetailScreen(orderId: order.id, initial: order),
+                      ),
+                    ),
                     style: FilledButton.styleFrom(
-                        minimumSize: const Size.fromHeight(48)),
+                      minimumSize: const Size.fromHeight(48),
+                    ),
                     child: const Text('View details'),
                   ),
                 ),
@@ -320,10 +351,17 @@ class _OrderTimeline extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final server = order.serverOrderStatus ?? '';
-    final confirmed = ['confirmed', 'packing', 'out_for_delivery', 'delivered']
-        .contains(server);
-    final packing =
-        ['packing', 'out_for_delivery', 'delivered'].contains(server);
+    final confirmed = [
+      'confirmed',
+      'packing',
+      'out_for_delivery',
+      'delivered',
+    ].contains(server);
+    final packing = [
+      'packing',
+      'out_for_delivery',
+      'delivered',
+    ].contains(server);
     final delivered = server == 'delivered';
     final steps = [
       (Icons.receipt_long_outlined, 'New', true),
@@ -341,8 +379,9 @@ class _OrderTimeline extends StatelessWidget {
                 height: 2,
                 margin: const EdgeInsets.only(top: 15, left: 4, right: 4),
                 decoration: BoxDecoration(
-                  color:
-                      steps[i].$3 ? AppColors.blue : AppColors.hairlineStrong,
+                  color: steps[i].$3
+                      ? AppColors.blue
+                      : AppColors.hairlineStrong,
                   borderRadius: BorderRadius.circular(AppRadius.pill),
                 ),
               ),
@@ -358,24 +397,30 @@ class _OrderTimeline extends StatelessWidget {
                     color: steps[i].$3 ? AppColors.blue : AppColors.ice,
                     shape: BoxShape.circle,
                     border: Border.all(
-                        color: steps[i].$3
-                            ? AppColors.blue
-                            : AppColors.hairlineStrong),
-                  ),
-                  child: Icon(steps[i].$1,
-                      size: 16,
                       color: steps[i].$3
-                          ? AppColors.onDark
-                          : AppColors.textTertiary),
+                          ? AppColors.blue
+                          : AppColors.hairlineStrong,
+                    ),
+                  ),
+                  child: Icon(
+                    steps[i].$1,
+                    size: 16,
+                    color: steps[i].$3
+                        ? AppColors.onDark
+                        : AppColors.textTertiary,
+                  ),
                 ),
                 const SizedBox(height: 5),
-                Text(steps[i].$2,
-                    textAlign: TextAlign.center,
-                    style: AppText.caption.copyWith(
-                        fontSize: 11,
-                        color: steps[i].$3
-                            ? AppColors.blueDeep
-                            : AppColors.textTertiary)),
+                Text(
+                  steps[i].$2,
+                  textAlign: TextAlign.center,
+                  style: AppText.caption.copyWith(
+                    fontSize: 11,
+                    color: steps[i].$3
+                        ? AppColors.blueDeep
+                        : AppColors.textTertiary,
+                  ),
+                ),
               ],
             ),
           ),
@@ -392,8 +437,11 @@ class _OrderTimeline extends StatelessWidget {
 class OrderDetailScreen extends StatefulWidget {
   final String orderId;
   final Order initial;
-  const OrderDetailScreen(
-      {super.key, required this.orderId, required this.initial});
+  const OrderDetailScreen({
+    super.key,
+    required this.orderId,
+    required this.initial,
+  });
 
   @override
   State<OrderDetailScreen> createState() => _OrderDetailScreenState();
@@ -425,14 +473,21 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           'confirmed',
           'packing',
           'out_for_delivery',
-          'delivered'
+          'delivered',
         ].contains(server);
-        final packed =
-            ['packing', 'out_for_delivery', 'delivered'].contains(server);
+        final packed = [
+          'packing',
+          'out_for_delivery',
+          'delivered',
+        ].contains(server);
         final delivered = server == 'delivered';
         return ListView(
           padding: const EdgeInsets.fromLTRB(
-              AppSpace.page, AppSpace.md, AppSpace.page, AppSpace.xxxl),
+            AppSpace.page,
+            AppSpace.md,
+            AppSpace.page,
+            AppSpace.xxxl,
+          ),
           children: [
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -452,7 +507,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   Row(
                     children: [
                       const Expanded(
-                          child: Text('Order journey', style: AppText.label)),
+                        child: Text('Order journey', style: AppText.label),
+                      ),
                       if (controller.supabaseConfigured)
                         TextButton.icon(
                           onPressed: _refreshing
@@ -465,17 +521,17 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                                   setState(() => _refreshing = false);
                                   showAppSnack(
                                     context,
-                                    ok
-                                        ? 'Status updated'
-                                        : 'Could not reach the server — showing the saved status',
+                                    ok ? 'Status updated' : 'Could not reach the server — showing the saved status',
                                   );
                                 },
                           icon: _refreshing
                               ? const SizedBox(
                                   width: 14,
                                   height: 14,
-                                  child:
-                                      CircularProgressIndicator(strokeWidth: 2))
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
                               : const Icon(Icons.refresh_rounded, size: 17),
                           label: const Text('Refresh'),
                         ),
@@ -542,12 +598,15 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                             ),
                           ),
                           const SizedBox(width: AppSpace.sm),
-                          Text(formatInr(item.lineTotal),
-                              style: AppText.bodyStrong.copyWith(
-                                  fontSize: 14,
-                                  fontFeatures: const [
-                                    FontFeature.tabularFigures()
-                                  ])),
+                          Text(
+                            formatInr(item.lineTotal),
+                            style: AppText.bodyStrong.copyWith(
+                              fontSize: 14,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
                         ],
                       ),
                     ),
@@ -558,12 +617,14 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   _billRow('Subtotal', formatInr(order.subtotal)),
                   const SizedBox(height: AppSpace.sm),
                   _billRow(
-                      'Delivery',
-                      order.deliveryFee == 0
-                          ? 'FREE'
-                          : formatInr(order.deliveryFee),
-                      valueColor:
-                          order.deliveryFee == 0 ? AppColors.success : null),
+                    'Delivery',
+                    order.deliveryFee == 0
+                        ? 'FREE'
+                        : formatInr(order.deliveryFee),
+                    valueColor: order.deliveryFee == 0
+                        ? AppColors.success
+                        : null,
+                  ),
                   const Padding(
                     padding: EdgeInsets.symmetric(vertical: AppSpace.md),
                     child: Divider(),
@@ -586,12 +647,16 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   Text(order.customer.address, style: AppText.bodyMuted),
                   if (order.customer.landmark.trim().isNotEmpty) ...[
                     const SizedBox(height: 2),
-                    Text('Landmark: ${order.customer.landmark}',
-                        style: AppText.bodyMuted),
+                    Text(
+                      'Landmark: ${order.customer.landmark}',
+                      style: AppText.bodyMuted,
+                    ),
                   ],
                   const SizedBox(height: 2),
-                  Text('Pincode: ${order.customer.pincode}',
-                      style: AppText.bodyMuted),
+                  Text(
+                    'Pincode: ${order.customer.pincode}',
+                    style: AppText.bodyMuted,
+                  ),
                   if (order.note.trim().isNotEmpty) ...[
                     const SizedBox(height: AppSpace.sm),
                     Text('Note: ${order.note}', style: AppText.caption),
@@ -615,8 +680,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   Text(
                     order.paymentMethod == PaymentMethod.upi
                         ? (order.serverPaymentStatus == 'verified'
-                            ? 'Payment verified by the company.'
-                            : 'Payment verification pending — we check your payment screenshot, then confirm. The app never marks a payment as done by itself.')
+                              ? 'Payment verified by the company.'
+                              : 'Payment verification pending — we check your payment screenshot, then confirm. The app never marks a payment as done by itself.')
                         : 'Pay cash when your order arrives.',
                     style: AppText.caption,
                   ),
@@ -640,14 +705,14 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                     order.isServerSaved
                         ? 'Saved in the Mahidhara Farms system${order.serverOrderStatus != null ? ' · ${orderStatusLabel(order.serverOrderStatus)}' : ''}'
                         : 'Saved on this phone. Please call customer support so we can confirm it.',
-                    style:
-                        AppText.caption.copyWith(color: AppColors.textPrimary),
+                    style: AppText.caption.copyWith(
+                      color: AppColors.textPrimary,
+                    ),
                   ),
                 ),
               ],
             ),
             const SizedBox(height: AppSpace.xl),
-            const SupportHelpBlock(),
             const SizedBox(height: AppSpace.md),
             WithdrawOrderButton(order: order),
             const SizedBox(height: AppSpace.md),
@@ -673,19 +738,26 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     );
   }
 
-  Widget _billRow(String label, String value,
-      {bool bold = false, Color? valueColor}) {
+  Widget _billRow(
+    String label,
+    String value, {
+    bool bold = false,
+    Color? valueColor,
+  }) {
     return Row(
       children: [
         Expanded(
           child: Text(label, style: bold ? AppText.label : AppText.bodyMuted),
         ),
-        Text(value,
-            style: bold
-                ? AppText.price.copyWith(fontSize: 19)
-                : AppText.bodyStrong.copyWith(
-                    color: valueColor ?? AppColors.textPrimary,
-                    fontFeatures: const [FontFeature.tabularFigures()])),
+        Text(
+          value,
+          style: bold
+              ? AppText.price.copyWith(fontSize: 19)
+              : AppText.bodyStrong.copyWith(
+                  color: valueColor ?? AppColors.textPrimary,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+        ),
       ],
     );
   }
@@ -720,8 +792,9 @@ class _JourneyStep extends StatelessWidget {
                     color: done ? AppColors.blue : AppColors.ice,
                     shape: BoxShape.circle,
                     border: Border.all(
-                        color: done ? AppColors.blue : AppColors.hairlineStrong,
-                        width: 1.5),
+                      color: done ? AppColors.blue : AppColors.hairlineStrong,
+                      width: 1.5,
+                    ),
                   ),
                   child: Icon(
                     done ? Icons.check_rounded : Icons.circle_outlined,
@@ -747,11 +820,14 @@ class _JourneyStep extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title,
-                      style: AppText.label.copyWith(
-                          color: done
-                              ? AppColors.textPrimary
-                              : AppColors.textSecondary)),
+                  Text(
+                    title,
+                    style: AppText.label.copyWith(
+                      color: done
+                          ? AppColors.textPrimary
+                          : AppColors.textSecondary,
+                    ),
+                  ),
                   const SizedBox(height: 2),
                   Text(subtitle, style: AppText.caption),
                 ],
@@ -822,13 +898,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
     setState(() => _saving = true);
     FocusScope.of(context).unfocus();
-    await Get.find<AppController>().saveProfile(CustomerProfile(
-      name: _name.text.trim(),
-      phone: Validators.normalizePhone(_phone.text),
-      address: _address.text.trim(),
-      pincode: _pincode.text.trim(),
-      landmark: _landmark.text.trim(),
-    ));
+    await Get.find<AppController>().saveProfile(
+      CustomerProfile(
+        name: _name.text.trim(),
+        phone: Validators.normalizePhone(_phone.text),
+        address: _address.text.trim(),
+        pincode: _pincode.text.trim(),
+        landmark: _landmark.text.trim(),
+      ),
+    );
     if (!mounted) return;
     setState(() => _saving = false);
     HapticFeedback.selectionClick();
@@ -843,7 +921,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
         key: _formKey,
         child: ListView(
           padding: const EdgeInsets.fromLTRB(
-              AppSpace.page, AppSpace.xl, AppSpace.page, AppSpace.xxxl),
+            AppSpace.page,
+            AppSpace.xl,
+            AppSpace.page,
+            AppSpace.xxxl,
+          ),
           children: [
             Container(
               padding: const EdgeInsets.all(AppSpace.xl),
@@ -857,9 +939,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 children: [
                   const LeafLogo(height: 24, light: true),
                   const SizedBox(height: AppSpace.lg),
-                  Text('Seed to plate,\nfarmer to home.',
-                      style: AppText.title.copyWith(
-                          color: AppColors.onDark, fontSize: 24, height: 1.1)),
+                  Text(
+                    'Seed to plate,\nfarmer to home.',
+                    style: AppText.title.copyWith(
+                      color: AppColors.onDark,
+                      fontSize: 24,
+                      height: 1.1,
+                    ),
+                  ),
                   const SizedBox(height: AppSpace.sm),
                   const Text(
                     'Mahidhara Farmers Producer Company Limited · Hyderabad',
@@ -879,42 +966,51 @@ class _ProfileScreenState extends State<ProfileScreen> {
             _CatalogueCard(controller: controller),
             const SizedBox(height: AppSpace.lg),
             // Language dropdown: English (default) / Telugu / Hindi.
-            Obx(() => Container(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpace.lg, vertical: AppSpace.sm),
-                  decoration: BoxDecoration(
-                    color: AppColors.paper,
-                    borderRadius: BorderRadius.circular(AppRadius.lg),
-                    border: Border.all(color: AppColors.hairline),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.translate_rounded,
-                          color: AppColors.blueDark),
-                      const SizedBox(width: AppSpace.md),
-                      Expanded(
-                        child: Text(controller.tr('choose_language'),
-                            style: AppText.body
-                                .copyWith(fontWeight: FontWeight.w700)),
+            Obx(
+              () => Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpace.lg,
+                  vertical: AppSpace.sm,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.paper,
+                  borderRadius: BorderRadius.circular(AppRadius.lg),
+                  border: Border.all(color: AppColors.hairline),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.translate_rounded,
+                      color: AppColors.blueDark,
+                    ),
+                    const SizedBox(width: AppSpace.md),
+                    Expanded(
+                      child: Text(
+                        controller.tr('choose_language'),
+                        style: AppText.body.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
-                      DropdownButton<String>(
-                        value: controller.language.value,
-                        underline: const SizedBox.shrink(),
-                        borderRadius: BorderRadius.circular(AppRadius.md),
-                        items: [
-                          for (final lang in AppStrings.languages)
-                            DropdownMenuItem(
-                              value: lang,
-                              child: Text(AppStrings.languageNames[lang]!),
-                            ),
-                        ],
-                        onChanged: (v) {
-                          if (v != null) controller.setLanguage(v);
-                        },
-                      ),
-                    ],
-                  ),
-                )),
+                    ),
+                    DropdownButton<String>(
+                      value: controller.language.value,
+                      underline: const SizedBox.shrink(),
+                      borderRadius: BorderRadius.circular(AppRadius.md),
+                      items: [
+                        for (final lang in AppStrings.languages)
+                          DropdownMenuItem(
+                            value: lang,
+                            child: Text(AppStrings.languageNames[lang]!),
+                          ),
+                      ],
+                      onChanged: (v) {
+                        if (v != null) controller.setLanguage(v);
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            ),
             const SizedBox(height: AppSpace.xxl),
             const SectionHeader(
               eyebrow: 'Saved on this phone',
@@ -926,8 +1022,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
               controller: _name,
               textCapitalization: TextCapitalization.words,
               decoration: const InputDecoration(
-                  labelText: 'Your name',
-                  prefixIcon: Icon(Icons.person_outline_rounded)),
+                labelText: 'Your name',
+                prefixIcon: Icon(Icons.person_outline_rounded),
+              ),
               validator: Validators.name,
             ),
             const SizedBox(height: AppSpace.md),
@@ -935,8 +1032,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
               controller: _phone,
               keyboardType: TextInputType.phone,
               decoration: const InputDecoration(
-                  labelText: 'Mobile number',
-                  prefixIcon: Icon(Icons.phone_outlined)),
+                labelText: 'Mobile number',
+                prefixIcon: Icon(Icons.phone_outlined),
+              ),
               validator: Validators.phone,
             ),
             const SizedBox(height: AppSpace.md),
@@ -946,8 +1044,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
               minLines: 2,
               textCapitalization: TextCapitalization.sentences,
               decoration: const InputDecoration(
-                  labelText: 'Full address',
-                  prefixIcon: Icon(Icons.home_outlined)),
+                labelText: 'Full address',
+                prefixIcon: Icon(Icons.home_outlined),
+              ),
               validator: Validators.address,
             ),
             const SizedBox(height: AppSpace.md),
@@ -961,9 +1060,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     maxLength: 6,
                     inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                     decoration: const InputDecoration(
-                        labelText: 'Pincode',
-                        prefixIcon: Icon(Icons.pin_drop_outlined),
-                        counterText: ''),
+                      labelText: 'Pincode',
+                      prefixIcon: Icon(Icons.pin_drop_outlined),
+                      counterText: '',
+                    ),
                     validator: Validators.pincode,
                   ),
                 ),
@@ -972,8 +1072,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   child: TextFormField(
                     controller: _landmark,
                     decoration: const InputDecoration(
-                        labelText: 'Landmark',
-                        prefixIcon: Icon(Icons.flag_outlined)),
+                      labelText: 'Landmark',
+                      prefixIcon: Icon(Icons.flag_outlined),
+                    ),
                   ),
                 ),
               ],
@@ -987,7 +1088,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         width: 20,
                         height: 20,
                         child: CircularProgressIndicator(
-                            strokeWidth: 2.2, color: AppColors.onDark),
+                          strokeWidth: 2.2,
+                          color: AppColors.onDark,
+                        ),
                       )
                     : const Text('Save details'),
               ),
@@ -1006,43 +1109,54 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     Icons.star_outline_rounded,
                     'Feedback',
                     'Rate your experience',
-                    () => Navigator.of(context)
-                        .push(appRoute(const FeedbackScreen())),
+                    () =>
+                        Navigator.of(context)
+                            .push(appRoute(const FeedbackScreen())),
                   ),
                   const Divider(height: 1, indent: 68),
                   _tile(
                     Icons.report_problem_outlined,
                     'Report an issue',
                     'Wrong item, payment or delivery problem',
-                    () => Navigator.of(context).push(appRoute(
+                    () => Navigator.of(context).push(
+                      appRoute(
                         const FeedbackScreen(
-                            initialCategory: 'Report an issue'))),
+                          initialCategory: 'Report an issue',
+                        ),
+                      ),
+                    ),
                   ),
                   const Divider(height: 1, indent: 68),
                   _tile(
                     Icons.help_outline_rounded,
                     'Help & FAQ',
                     'Delivery, UPI, Cash on Delivery and orders',
-                    () => Navigator.of(context)
-                        .push(appRoute(const HelpScreen())),
+                    () =>
+                        Navigator.of(context)
+                            .push(appRoute(const HelpScreen())),
                   ),
                   const Divider(height: 1, indent: 68),
                   _tile(
                     Icons.eco_outlined,
                     'About Mahidhara Farms',
                     'Who we are and how we sell',
-                    () => Navigator.of(context)
-                        .push(appRoute(const AboutScreen())),
+                    () =>
+                        Navigator.of(context)
+                            .push(appRoute(const AboutScreen())),
                   ),
                   const Divider(height: 1, indent: 68),
                   _tile(
                     Icons.description_outlined,
                     'Terms & Privacy',
                     'Orders, payments and your data',
-                    () => Navigator.of(context).push(appRoute(InfoScreen(
-                      title: 'Terms & Privacy',
-                      body: termsBodyText(),
-                    ))),
+                    () => Navigator.of(context).push(
+                      appRoute(
+                        InfoScreen(
+                          title: 'Terms & Privacy',
+                          body: termsBodyText(),
+                        ),
+                      ),
+                    ),
                   ),
                   const Divider(height: 1, indent: 68),
                   _tile(
@@ -1057,8 +1171,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
             const SizedBox(height: AppSpace.xl),
             const Center(child: BrandMark(size: 36)),
             const SizedBox(height: AppSpace.sm),
-            const Text('App version ${AppConfig.appVersion}',
-                textAlign: TextAlign.center, style: AppText.label),
+            const Text(
+              'App version ${AppConfig.appVersion}',
+              textAlign: TextAlign.center,
+              style: AppText.label,
+            ),
             const SizedBox(height: 4),
             const Text(
               'Works offline for browsing and cart. UPI and WhatsApp need internet and those apps.',
@@ -1072,11 +1189,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Widget _tile(
-      IconData icon, String title, String subtitle, VoidCallback onTap) {
+    IconData icon,
+    String title,
+    String subtitle,
+    VoidCallback onTap,
+  ) {
     return ListTile(
       minTileHeight: 64,
-      contentPadding:
-          const EdgeInsets.symmetric(horizontal: AppSpace.lg, vertical: 4),
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: AppSpace.lg,
+        vertical: 4,
+      ),
       leading: Container(
         width: 38,
         height: 38,
@@ -1088,8 +1211,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ),
       title: Text(title),
       subtitle: Text(subtitle),
-      trailing: const Icon(Icons.chevron_right_rounded,
-          color: AppColors.textTertiary),
+      trailing: const Icon(
+        Icons.chevron_right_rounded,
+        color: AppColors.textTertiary,
+      ),
       onTap: () {
         HapticFeedback.selectionClick();
         onTap();
@@ -1139,9 +1264,12 @@ class _CatalogueCard extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(source, style: AppText.label.copyWith(fontSize: 15)),
                   const SizedBox(height: 3),
-                  Text(detail,
-                      style: AppText.caption
-                          .copyWith(fontWeight: FontWeight.w500)),
+                  Text(
+                    detail,
+                    style: AppText.caption.copyWith(
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -1231,7 +1359,11 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
         key: _formKey,
         child: ListView(
           padding: const EdgeInsets.fromLTRB(
-              AppSpace.page, AppSpace.sm, AppSpace.page, AppSpace.xxl),
+            AppSpace.page,
+            AppSpace.sm,
+            AppSpace.page,
+            AppSpace.xxl,
+          ),
           children: [
             const SectionHeader(
               eyebrow: 'Feedback',
@@ -1255,8 +1387,9 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
                       },
                       iconSize: 34,
                       icon: AnimatedScale(
-                        scale:
-                            i <= _rating && !reducedMotion(context) ? 1.1 : 1,
+                        scale: i <= _rating && !reducedMotion(context)
+                            ? 1.1
+                            : 1,
                         duration: motionOf(context, AppMotion.quick),
                         curve: Curves.easeOutBack,
                         child: Icon(
@@ -1275,8 +1408,11 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
                     padding: const EdgeInsets.only(left: AppSpace.sm),
                     child: AnimatedSwitcher(
                       duration: motionOf(context, AppMotion.quick),
-                      child: Text('$_rating/5',
-                          key: ValueKey(_rating), style: AppText.label),
+                      child: Text(
+                        '$_rating/5',
+                        key: ValueKey(_rating),
+                        style: AppText.label,
+                      ),
                     ),
                   ),
               ],
@@ -1329,7 +1465,9 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
                         width: 18,
                         height: 18,
                         child: CircularProgressIndicator(
-                            strokeWidth: 2.2, color: AppColors.onDark),
+                          strokeWidth: 2.2,
+                          color: AppColors.onDark,
+                        ),
                       )
                     : const Icon(Icons.send_rounded, size: 19),
                 label: Text(_sending ? 'Saving…' : 'Save & send on WhatsApp'),
@@ -1346,8 +1484,11 @@ class _ChoicePill extends StatelessWidget {
   final String label;
   final bool selected;
   final VoidCallback onTap;
-  const _ChoicePill(
-      {required this.label, required this.selected, required this.onTap});
+  const _ChoicePill({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -1368,17 +1509,20 @@ class _ChoicePill extends StatelessWidget {
             color: selected ? AppColors.ink : AppColors.paper,
             borderRadius: BorderRadius.circular(AppRadius.pill),
             border: Border.all(
-                color: selected ? AppColors.ink : AppColors.hairlineStrong),
+              color: selected ? AppColors.ink : AppColors.hairlineStrong,
+            ),
           ),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Center(
               widthFactor: 1,
-              child: Text(label,
-                  style: AppText.label.copyWith(
-                      fontSize: 13.5,
-                      color:
-                          selected ? AppColors.onDark : AppColors.textPrimary)),
+              child: Text(
+                label,
+                style: AppText.label.copyWith(
+                  fontSize: 13.5,
+                  color: selected ? AppColors.onDark : AppColors.textPrimary,
+                ),
+              ),
             ),
           ),
         ),
@@ -1403,7 +1547,11 @@ class InfoScreen extends StatelessWidget {
       appBar: AppBar(leading: const AppBackButton(), title: Text(title)),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(
-            AppSpace.page, AppSpace.md, AppSpace.page, AppSpace.xxxl),
+          AppSpace.page,
+          AppSpace.md,
+          AppSpace.page,
+          AppSpace.xxxl,
+        ),
         children: [
           SurfaceCard(
             padding: const EdgeInsets.all(AppSpace.xl),
@@ -1438,52 +1586,58 @@ class HelpScreen extends StatelessWidget {
     final faqs = <(String, String)>[
       (
         'How do I place an order?',
-        'Browse or search for a product, choose a pack size, add it to your cart and go to checkout. Enter your name, mobile number and address, choose UPI or Cash on Delivery, and place the order. Your order is saved and we confirm it. You can withdraw it from the Orders tab before packing starts.'
+        'Browse or search for a product, choose a pack size, add it to your cart and go to checkout. Enter your name, mobile number and address, choose UPI or Cash on Delivery, and place the order. Your order is saved and we confirm it. You can withdraw it from the Orders tab before packing starts.',
       ),
       (
         'What does delivery cost?',
-        'Delivery is FREE. There is no minimum order.'
+        'Delivery is FREE. There is no minimum order.',
       ),
       (
         'How does UPI payment work?',
-        'The app shows a QR code with the exact amount and your Order ID as the payment note, and a button that opens your UPI app. After paying, attach your payment screenshot. Your order stays “Payment Verification Pending” until our team checks it and confirms your order. The app never marks a payment as done by itself.'
+        'The app shows a QR code with the exact amount and your Order ID as the payment note, and a button that opens your UPI app. After paying, attach your payment screenshot. Your order stays “Payment Verification Pending” until our team checks it and confirms your order. The app never marks a payment as done by itself.',
       ),
       (
         'Can I pay cash?',
-        'Yes. Choose Cash on Delivery at checkout. You pay cash when the order arrives. Delivery is FREE.'
+        'Yes. Choose Cash on Delivery at checkout. You pay cash when the order arrives. Delivery is FREE.',
       ),
       (
         'Where is my order?',
-        'Open the Orders tab. You will see only the steps that have actually happened — order placed, confirmed by us, packed, out for delivery, delivered. There is no live tracking. For any help, use the Support tab.'
+        'Open the Orders tab. You will see only the steps that have actually happened — order placed, confirmed by us, packed, out for delivery, delivered. There is no live tracking. For any help, use the Support tab.',
       ),
       (
         'Do I need an account?',
-        'No. Checkout is guest-only — there is no login or OTP. Your cart, saved details and order history stay on this phone and are not synced across phones.'
+        'No. Checkout is guest-only — there is no login or OTP. Your cart, saved details and order history stay on this phone and are not synced across phones.',
       ),
       (
         'Where do you deliver?',
-        '${AppConfig.deliveryAreas}. If you are unsure, ask us on WhatsApp before ordering.'
+        '${AppConfig.deliveryAreas}. If you are unsure, ask us on WhatsApp before ordering.',
       ),
       (
         'Why can’t I open WhatsApp from the app?',
-        'WhatsApp may not be installed on this phone. You can always call the support numbers shown in the Support tab.'
+        'WhatsApp may not be installed on this phone. You can always call the support numbers shown in the Support tab.',
       ),
       (
         'How do I change my saved address?',
-        'Go to Profile → My details & address, edit the fields and tap Save details. The new details are used at checkout next time.'
+        'Go to Profile → My details & address, edit the fields and tap Save details. The new details are used at checkout next time.',
       ),
       (
         'How do I contact the company?',
-        '${AppConfig.legalName}\n${AppConfig.companyAddress}\n${AppConfig.supportTimings}\n${AppConfig.email}\n${AppConfig.website}'
+        '${AppConfig.legalName}\n${AppConfig.companyAddress}\n${AppConfig.supportTimings}\n${AppConfig.email}\n${AppConfig.website}',
       ),
     ];
     return Scaffold(
       backgroundColor: AppColors.ice,
       appBar: AppBar(
-          leading: const AppBackButton(), title: const Text('Help & FAQ')),
+        leading: const AppBackButton(),
+        title: const Text('Help & FAQ'),
+      ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(
-            AppSpace.page, AppSpace.md, AppSpace.page, AppSpace.xxxl),
+          AppSpace.page,
+          AppSpace.md,
+          AppSpace.page,
+          AppSpace.xxxl,
+        ),
         children: [
           const SectionHeader(
             eyebrow: 'Help',
@@ -1499,18 +1653,22 @@ class HelpScreen extends StatelessWidget {
                   if (i > 0) const Divider(height: 1),
                   ExpansionTile(
                     tilePadding: const EdgeInsets.symmetric(
-                        horizontal: AppSpace.lg, vertical: 2),
+                      horizontal: AppSpace.lg,
+                      vertical: 2,
+                    ),
                     childrenPadding: const EdgeInsets.fromLTRB(
-                        AppSpace.lg, 0, AppSpace.lg, AppSpace.lg),
+                      AppSpace.lg,
+                      0,
+                      AppSpace.lg,
+                      AppSpace.lg,
+                    ),
                     expandedCrossAxisAlignment: CrossAxisAlignment.start,
                     iconColor: AppColors.blueDark,
                     collapsedIconColor: AppColors.textTertiary,
                     shape: const Border(),
                     collapsedShape: const Border(),
                     title: Text(faqs[i].$1, style: AppText.label),
-                    children: [
-                      Text(faqs[i].$2, style: AppText.bodyMuted),
-                    ],
+                    children: [Text(faqs[i].$2, style: AppText.bodyMuted)],
                   ),
                 ],
               ],
@@ -1534,11 +1692,17 @@ class AboutScreen extends StatelessWidget {
     ];
     return Scaffold(
       backgroundColor: AppColors.ice,
-      appBar:
-          AppBar(leading: const AppBackButton(), title: const Text('About')),
+      appBar: AppBar(
+        leading: const AppBackButton(),
+        title: const Text('About'),
+      ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(
-            AppSpace.page, AppSpace.sm, AppSpace.page, AppSpace.xxxl),
+          AppSpace.page,
+          AppSpace.sm,
+          AppSpace.page,
+          AppSpace.xxxl,
+        ),
         children: [
           Container(
             padding: const EdgeInsets.all(AppSpace.xl),
@@ -1552,8 +1716,10 @@ class AboutScreen extends StatelessWidget {
               children: [
                 const LeafLogo(height: 24, light: true),
                 const SizedBox(height: AppSpace.xl),
-                Text('Seed to plate.',
-                    style: AppText.display.copyWith(color: AppColors.onDark)),
+                Text(
+                  'Seed to plate.',
+                  style: AppText.display.copyWith(color: AppColors.onDark),
+                ),
                 const SizedBox(height: AppSpace.sm),
                 const Text(
                   'Mahidhara Farmers Producer Company Limited (MFPCL), Hyderabad.',
@@ -1577,15 +1743,19 @@ class AboutScreen extends StatelessWidget {
                 Expanded(
                   child: SurfaceCard(
                     padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpace.md, vertical: AppSpace.lg),
+                      horizontal: AppSpace.md,
+                      vertical: AppSpace.lg,
+                    ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         FittedBox(
                           fit: BoxFit.scaleDown,
                           alignment: Alignment.centerLeft,
-                          child: Text(facts[i].$1,
-                              style: AppText.title.copyWith(fontSize: 20)),
+                          child: Text(
+                            facts[i].$1,
+                            style: AppText.title.copyWith(fontSize: 20),
+                          ),
                         ),
                         const SizedBox(height: 2),
                         Text(facts[i].$2, style: AppText.caption),
@@ -1628,24 +1798,32 @@ class AboutScreen extends StatelessWidget {
                 const Text('Reach us', style: AppText.label),
                 const SizedBox(height: AppSpace.md),
                 _contactRow(
-                    Icons.location_on_outlined, AppConfig.companyAddress),
+                  Icons.location_on_outlined,
+                  AppConfig.companyAddress,
+                ),
                 _contactRow(Icons.schedule_outlined, AppConfig.supportTimings),
                 _contactRow(Icons.mail_outline_rounded, AppConfig.email),
                 _contactRow(Icons.language_rounded, AppConfig.website),
                 _contactRow(
-                    Icons.local_shipping_outlined, AppConfig.deliveryAreas),
+                  Icons.local_shipping_outlined,
+                  AppConfig.deliveryAreas,
+                ),
                 _contactRow(Icons.verified_outlined, AppConfig.fssaiLicence),
                 const SizedBox(height: AppSpace.sm),
                 OutlinedButton.icon(
                   onPressed: () async {
                     final uri = Uri.parse('https://${AppConfig.website}');
                     try {
-                      await launchUrl(uri,
-                          mode: LaunchMode.externalApplication);
+                      await launchUrl(
+                        uri,
+                        mode: LaunchMode.externalApplication,
+                      );
                     } catch (_) {
                       if (context.mounted) {
                         showAppSnack(
-                            context, 'Could not open ${AppConfig.website}');
+                          context,
+                          'Could not open ${AppConfig.website}',
+                        );
                       }
                     }
                   },

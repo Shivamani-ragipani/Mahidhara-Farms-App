@@ -476,8 +476,8 @@ void main() {
 
     expect(find.byType(BrandMark), findsWidgets);
     expect(find.text('Mahidhara Farms'), findsOneWidget);
-    expect(find.text('Groundnut Oil'), findsWidgets);
-    expect(find.text('Safflower Oil'), findsOneWidget);
+    expect(find.text('Groundnut Oil 1 L'), findsWidgets);
+    expect(find.text('Groundnut Oil 5 L'), findsWidgets);
     expect(find.byType(TextField), findsOneWidget);
     expect(find.text('ADD'), findsWidgets);
     Get.reset();
@@ -519,7 +519,7 @@ void main() {
       await tester.pumpWidget(app(const Scaffold(body: HomeScreen())));
       await tester.pump(const Duration(milliseconds: 700));
       expect(tester.takeException(), isNull);
-      expect(find.text('Groundnut Oil'), findsWidgets);
+      expect(find.text('Groundnut Oil 1 L'), findsWidgets);
       Get.reset();
     });
 

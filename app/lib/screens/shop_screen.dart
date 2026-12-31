@@ -33,8 +33,11 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
   void _select(String category) {
     _controller.category.value = category;
     if (_scroll.hasClients) {
-      _scroll.animateTo(0,
-          duration: motionOf(context, AppMotion.slow), curve: AppMotion.enter);
+      _scroll.animateTo(
+        0,
+        duration: motionOf(context, AppMotion.slow),
+        curve: AppMotion.enter,
+      );
     }
   }
 
@@ -54,18 +57,28 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(
-                  AppSpace.page, AppSpace.xl, AppSpace.page, 0),
-              child: Obx(() => SectionHeader(
-                    eyebrow: controller.tr('shop'),
-                    title: controller.tr('pick_shelf'),
-                    subtitle: controller.tr('natural_products'),
-                  )),
+                AppSpace.page,
+                AppSpace.xl,
+                AppSpace.page,
+                0,
+              ),
+              child: Obx(
+                () => SectionHeader(
+                  eyebrow: controller.tr('shop'),
+                  title: controller.tr('pick_shelf'),
+                  subtitle: controller.tr('natural_products'),
+                ),
+              ),
             ),
           ),
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(
-                  AppSpace.page, AppSpace.lg, AppSpace.page, 0),
+                AppSpace.page,
+                AppSpace.lg,
+                AppSpace.page,
+                0,
+              ),
               child: AppSearchField(
                 controller: controller,
                 hint: 'Search the shelves…',
@@ -80,7 +93,11 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                 return ListView(
                   scrollDirection: Axis.horizontal,
                   padding: const EdgeInsets.fromLTRB(
-                      AppSpace.page, AppSpace.lg, AppSpace.page, 0),
+                    AppSpace.page,
+                    AppSpace.lg,
+                    AppSpace.page,
+                    0,
+                  ),
                   children: [
                     _AllTile(
                       selected: selected == 'All',
@@ -107,7 +124,11 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(
-                  AppSpace.page, AppSpace.xl, AppSpace.page, AppSpace.md),
+                AppSpace.page,
+                AppSpace.xl,
+                AppSpace.page,
+                AppSpace.md,
+              ),
               child: Obx(() {
                 final q = controller.searchQuery.value.trim();
                 final cat = controller.category.value;
@@ -115,12 +136,12 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                 final title = q.isNotEmpty
                     ? 'Search results'
                     : cat == 'All'
-                        ? 'All products'
-                        : cat;
+                    ? 'All products'
+                    : cat;
                 final subtitle = q.isNotEmpty
                     ? '$count ${count == 1 ? 'match' : 'matches'} for “$q”'
                     : '$count ${count == 1 ? 'product' : 'products'}'
-                        '${cat == 'All' ? '' : ' in $cat'}';
+                          '${cat == 'All' ? '' : ' in $cat'}';
                 final canClear = q.isNotEmpty || cat != 'All';
                 return SectionHeader(
                   title: title,
@@ -140,7 +161,11 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
             if (!controller.loaded.value) {
               return SliverPadding(
                 padding: const EdgeInsets.fromLTRB(
-                    AppSpace.page, 0, AppSpace.page, AppSpace.xxxl),
+                  AppSpace.page,
+                  0,
+                  AppSpace.page,
+                  AppSpace.xxxl,
+                ),
                 sliver: SliverGrid(
                   gridDelegate: _gridDelegate(context),
                   delegate: SliverChildBuilderDelegate(
@@ -158,8 +183,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                   child: EmptyStateView(
                     art: EmptyArt.search,
                     title: controller.tr('no_match'),
-                    message:
-                        'We sell cold-pressed oils, combos, pallilu, karampodi and biyyam. Try another word or browse all products.',
+                    message: 'We sell cold-pressed oils, combos, pallilu, karampodi and biyyam. Try another word or browse all products.',
                     actionLabel: 'Show all products',
                     onAction: () {
                       controller.searchQuery.value = '';
@@ -171,24 +195,32 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
             }
             return SliverPadding(
               padding: const EdgeInsets.fromLTRB(
-                  AppSpace.page, 0, AppSpace.page, AppSpace.xxxl),
+                AppSpace.page,
+                0,
+                AppSpace.page,
+                AppSpace.xxxl,
+              ),
               sliver: SliverGrid(
                 gridDelegate: _gridDelegate(context),
-                delegate: SliverChildBuilderDelegate(
-                  (context, i) {
-                    final product = products[i];
-                    return FadeSlideIn(
-                      index: i,
-                      child: ProductCard(
-                        product: product,
-                        onTap: () => Navigator.of(context).push(
-                          appRoute(ProductDetailScreen(product: product)),
+                delegate: SliverChildBuilderDelegate((context, i) {
+                  final cards = expandProductCards(products);
+                  final (product, packIndex) = cards[i];
+                  return FadeSlideIn(
+                    index: i,
+                    child: ProductCard(
+                      product: product,
+                      packIndex: packIndex,
+                      onTap: () => Navigator.of(context).push(
+                        appRoute(
+                          ProductDetailScreen(
+                            product: product,
+                            initialPackIndex: packIndex,
+                          ),
                         ),
                       ),
-                    );
-                  },
-                  childCount: products.length,
-                ),
+                    ),
+                  );
+                }, childCount: expandProductCards(products).length),
               ),
             );
           }),
@@ -198,12 +230,16 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
   }
 
   SliverGridDelegateWithFixedCrossAxisCount _gridDelegate(
-      BuildContext context) {
+    BuildContext context,
+  ) {
     final width = MediaQuery.sizeOf(context).width;
     final columns = productGridColumns(width);
     final ts = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.5);
     final extent = productCardExtent(
-        availableWidth: width, columns: columns, textScale: ts);
+      availableWidth: width,
+      columns: columns,
+      textScale: ts,
+    );
     return SliverGridDelegateWithFixedCrossAxisCount(
       crossAxisCount: columns,
       mainAxisSpacing: 12,
@@ -217,8 +253,11 @@ class _AllTile extends StatelessWidget {
   final bool selected;
   final int count;
   final VoidCallback onTap;
-  const _AllTile(
-      {required this.selected, required this.count, required this.onTap});
+  const _AllTile({
+    required this.selected,
+    required this.count,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -235,18 +274,24 @@ class _AllTile extends StatelessWidget {
           children: [
             const BrandMark(size: 30, light: true),
             const Spacer(),
-            Text(Get.find<AppController>().tr('all'),
-                style: TextStyle(
-                    fontFamily: 'BricolageGrotesque',
-                    fontSize: 17,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.onDark)),
-            Text('$count ${Get.find<AppController>().tr('products')}',
-                style: const TextStyle(
-                    fontFamily: 'Manrope',
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.onDarkMuted)),
+            Text(
+              Get.find<AppController>().tr('all'),
+              style: TextStyle(
+                fontFamily: 'BricolageGrotesque',
+                fontSize: 17,
+                fontWeight: FontWeight.w700,
+                color: AppColors.onDark,
+              ),
+            ),
+            Text(
+              '$count ${Get.find<AppController>().tr('products')}',
+              style: const TextStyle(
+                fontFamily: 'Manrope',
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                color: AppColors.onDarkMuted,
+              ),
+            ),
           ],
         ),
       ),
@@ -279,8 +324,12 @@ class _ShelfTile extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            Image.asset(image,
-                fit: BoxFit.cover, cacheWidth: 320, cacheHeight: 260),
+            Image.asset(
+              image,
+              fit: BoxFit.cover,
+              cacheWidth: 320,
+              cacheHeight: 260,
+            ),
             const DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
@@ -296,20 +345,26 @@ class _ShelfTile extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
-                  Text(name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                          fontFamily: 'BricolageGrotesque',
-                          fontSize: 17,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.onDark)),
-                  Text('$count ${count == 1 ? 'product' : 'products'}',
-                      style: const TextStyle(
-                          fontFamily: 'Manrope',
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.onDarkMuted)),
+                  Text(
+                    name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontFamily: 'BricolageGrotesque',
+                      fontSize: 17,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.onDark,
+                    ),
+                  ),
+                  Text(
+                    '$count ${count == 1 ? 'product' : 'products'}',
+                    style: const TextStyle(
+                      fontFamily: 'Manrope',
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.onDarkMuted,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -321,9 +376,14 @@ class _ShelfTile extends StatelessWidget {
                   width: 24,
                   height: 24,
                   decoration: const BoxDecoration(
-                      color: AppColors.sky, shape: BoxShape.circle),
-                  child: const Icon(Icons.check_rounded,
-                      size: 16, color: AppColors.ink),
+                    color: AppColors.sky,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.check_rounded,
+                    size: 16,
+                    color: AppColors.ink,
+                  ),
                 ),
               ),
           ],
@@ -357,8 +417,9 @@ class _TileShell extends StatelessWidget {
             color: AppColors.paper,
             borderRadius: BorderRadius.circular(AppRadius.lg),
             border: Border.all(
-                color: selected ? AppColors.blue : AppColors.hairline,
-                width: selected ? 2 : 1),
+              color: selected ? AppColors.blue : AppColors.hairline,
+              width: selected ? 2 : 1,
+            ),
             boxShadow: AppShadows.card,
           ),
           clipBehavior: Clip.antiAlias,

@@ -16,9 +16,13 @@ class ProductImage extends StatelessWidget {
   final BoxFit fit;
   final bool hero;
   final double? cacheWidth;
+  final String? imageOverride;
+  final String? heroTag;
   const ProductImage({
     super.key,
     required this.product,
+    this.imageOverride,
+    this.heroTag,
     this.fit = BoxFit.cover,
     this.hero = true,
     this.cacheWidth,
@@ -34,7 +38,7 @@ class ProductImage extends StatelessWidget {
           width = (constraints.maxWidth * dpr).clamp(120, 1400).round();
         }
         return Image.asset(
-          product.image,
+          imageOverride ?? product.image,
           fit: fit,
           cacheWidth: width,
           gaplessPlayback: true,
@@ -50,15 +54,18 @@ class ProductImage extends StatelessWidget {
           errorBuilder: (context, error, stack) => ColoredBox(
             color: AppColors.iceDeep,
             child: Center(
-              child: Icon(Icons.image_not_supported_outlined,
-                  color: AppColors.blueDark.withValues(alpha: 0.5), size: 32),
+              child: Icon(
+                Icons.image_not_supported_outlined,
+                color: AppColors.blueDark.withValues(alpha: 0.5),
+                size: 32,
+              ),
             ),
           ),
         );
       },
     );
     if (!hero) return image;
-    return Hero(tag: 'product-${product.id}', child: image);
+    return Hero(tag: heroTag ?? 'product-${product.id}', child: image);
   }
 }
 
@@ -71,7 +78,9 @@ class PricePendingBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: EdgeInsets.symmetric(
-          horizontal: compact ? 7 : 9, vertical: compact ? 3 : 5),
+        horizontal: compact ? 7 : 9,
+        vertical: compact ? 3 : 5,
+      ),
       decoration: BoxDecoration(
         color: AppColors.warningSurface,
         borderRadius: BorderRadius.circular(AppRadius.pill),
@@ -80,8 +89,11 @@ class PricePendingBadge extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.info_outline_rounded,
-              size: compact ? 12 : 13, color: AppColors.warning),
+          Icon(
+            Icons.info_outline_rounded,
+            size: compact ? 12 : 13,
+            color: AppColors.warning,
+          ),
           const SizedBox(width: 3),
           Text(
             'Price to confirm',
@@ -101,10 +113,32 @@ class PricePendingBadge extends StatelessWidget {
 }
 
 /// Catalogue card: photo-first, quiet chrome, one clear action.
+/// Expands multi-pack oils into separate cards (1 L card, 5 L card),
+/// each with its own photo and price. Other products stay one card.
+List<(Product, int)> expandProductCards(List<Product> products) {
+  final out = <(Product, int)>[];
+  for (final p in products) {
+    if (p.category == 'Oils' && p.packs.length > 1) {
+      for (var i = 0; i < p.packs.length; i++) {
+        out.add((p, i));
+      }
+    } else {
+      out.add((p, 0));
+    }
+  }
+  return out;
+}
+
 class ProductCard extends StatefulWidget {
   final Product product;
   final VoidCallback onTap;
-  const ProductCard({super.key, required this.product, required this.onTap});
+  final int packIndex;
+  const ProductCard({
+    super.key,
+    required this.product,
+    required this.onTap,
+    this.packIndex = 0,
+  });
 
   @override
   State<ProductCard> createState() => _ProductCardState();
@@ -115,7 +149,8 @@ class _ProductCardState extends State<ProductCard> {
   Widget build(BuildContext context) {
     final controller = Get.find<AppController>();
     final product = widget.product;
-    final pack = product.packs.first;
+    final pack =
+        product.packs[widget.packIndex.clamp(0, product.packs.length - 1)];
     final pending = product.pricePending;
     final discount = pending ? null : pack.discountPercent;
     final subtitle = _cardSubtitle(product);
@@ -144,7 +179,11 @@ class _ProductCardState extends State<ProductCard> {
                     children: [
                       AspectRatio(
                         aspectRatio: 1.0,
-                        child: ProductImage(product: product),
+                        child: ProductImage(
+                          product: product,
+                          imageOverride: pack.image,
+                          heroTag: 'product-${product.id}-${pack.label}',
+                        ),
                       ),
                       Positioned(
                         left: AppSpace.sm,
@@ -152,45 +191,61 @@ class _ProductCardState extends State<ProductCard> {
                         child: pending
                             ? const PricePendingBadge()
                             : discount != null
-                                ? Container(
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 8, vertical: 4),
-                                    decoration: BoxDecoration(
-                                      color: AppColors.sky,
-                                      borderRadius:
-                                          BorderRadius.circular(AppRadius.pill),
-                                    ),
-                                    child: Text(
-                                      '$discount% off',
-                                      style: const TextStyle(
-                                        fontFamily: 'Manrope',
-                                        color: AppColors.ink,
-                                        fontSize: 10.5,
-                                        fontWeight: FontWeight.w800,
-                                        height: 1.15,
-                                      ),
-                                    ),
-                                  )
-                                : const SizedBox.shrink(),
+                            ? Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppColors.sky,
+                                  borderRadius: BorderRadius.circular(
+                                    AppRadius.pill,
+                                  ),
+                                ),
+                                child: Text(
+                                  '$discount% off',
+                                  style: const TextStyle(
+                                    fontFamily: 'Manrope',
+                                    color: AppColors.ink,
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w800,
+                                    height: 1.15,
+                                  ),
+                                ),
+                              )
+                            : const SizedBox.shrink(),
                       ),
                     ],
                   ),
                   Expanded(
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(
-                          AppSpace.md, AppSpace.md, AppSpace.md, AppSpace.md),
+                        AppSpace.md,
+                        AppSpace.md,
+                        AppSpace.md,
+                        AppSpace.md,
+                      ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Obx(() => Text(controller.productName(product),
+                          Obx(
+                            () => Text(
+                              product.category == 'Oils' &&
+                                      product.packs.length > 1
+                                  ? '${controller.productName(product)} ${pack.label}'
+                                  : controller.productName(product),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: AppText.cardTitle)),
+                              style: AppText.cardTitle,
+                            ),
+                          ),
                           const SizedBox(height: 2),
-                          Text(subtitle,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: AppText.caption),
+                          Text(
+                            subtitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppText.caption,
+                          ),
                           const Spacer(),
                           Row(
                             crossAxisAlignment: CrossAxisAlignment.baseline,
@@ -200,19 +255,24 @@ class _ProductCardState extends State<ProductCard> {
                                 child: FittedBox(
                                   fit: BoxFit.scaleDown,
                                   alignment: Alignment.centerLeft,
-                                  child: Text(formatInr(pack.price),
-                                      maxLines: 1,
-                                      softWrap: false,
-                                      style: AppText.price),
+                                  child: Text(
+                                    formatInr(pack.price),
+                                    maxLines: 1,
+                                    softWrap: false,
+                                    style: AppText.price,
+                                  ),
                                 ),
                               ),
                               if (pack.mrp != null && !pending) ...[
                                 const SizedBox(width: 5),
-                                Text(formatInr(pack.mrp!),
-                                    maxLines: 1,
-                                    style: AppText.caption.copyWith(
-                                        decoration: TextDecoration.lineThrough,
-                                        color: AppColors.textTertiary)),
+                                Text(
+                                  formatInr(pack.mrp!),
+                                  maxLines: 1,
+                                  style: AppText.caption.copyWith(
+                                    decoration: TextDecoration.lineThrough,
+                                    color: AppColors.textTertiary,
+                                  ),
+                                ),
                               ],
                               const SizedBox(width: 4),
                               Flexible(
@@ -221,9 +281,10 @@ class _ProductCardState extends State<ProductCard> {
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: AppText.caption.copyWith(
-                                      color: pending
-                                          ? AppColors.warning
-                                          : AppColors.textSecondary),
+                                    color: pending
+                                        ? AppColors.warning
+                                        : AppColors.textSecondary,
+                                  ),
                                 ),
                               ),
                             ],
@@ -233,20 +294,24 @@ class _ProductCardState extends State<ProductCard> {
                             height: 48,
                             child: Obx(() {
                               final item = controller.cartItemFor(
-                                  product.id, pack.label);
+                                product.id,
+                                pack.label,
+                              );
                               return AnimatedSwitcher(
                                 duration: motionOf(context, AppMotion.quick),
                                 switchInCurve: AppMotion.enter,
                                 switchOutCurve: AppMotion.exit,
                                 transitionBuilder: (child, animation) =>
                                     FadeTransition(
-                                  opacity: animation,
-                                  child: ScaleTransition(
-                                    scale: Tween(begin: 0.97, end: 1.0)
-                                        .animate(animation),
-                                    child: child,
-                                  ),
-                                ),
+                                      opacity: animation,
+                                      child: ScaleTransition(
+                                        scale: Tween(
+                                          begin: 0.97,
+                                          end: 1.0,
+                                        ).animate(animation),
+                                        child: child,
+                                      ),
+                                    ),
                                 child: !product.available
                                     ? SizedBox(
                                         key: const ValueKey('not-available'),
@@ -254,8 +319,9 @@ class _ProductCardState extends State<ProductCard> {
                                         child: FilledButton(
                                           onPressed: null,
                                           style: FilledButton.styleFrom(
-                                            minimumSize:
-                                                const Size.fromHeight(48),
+                                            minimumSize: const Size.fromHeight(
+                                              48,
+                                            ),
                                             padding: EdgeInsets.zero,
                                             disabledBackgroundColor:
                                                 const Color(0xFFB0BEC5),
@@ -266,63 +332,68 @@ class _ProductCardState extends State<ProductCard> {
                                                   BorderRadius.circular(14),
                                             ),
                                           ),
-                                          child: Obx(() => Text(
+                                          child: Obx(
+                                            () => Text(
                                               controller.tr('not_available'),
                                               style: const TextStyle(
-                                                  fontSize: 15,
-                                                  fontWeight:
-                                                      FontWeight.w900))),
+                                                fontSize: 15,
+                                                fontWeight: FontWeight.w900,
+                                              ),
+                                            ),
+                                          ),
                                         ),
                                       )
                                     : item == null
-                                        ? SizedBox(
-                                            key: const ValueKey('add'),
-                                            width: double.infinity,
-                                            child: FilledButton(
-                                              onPressed: () {
-                                                HapticFeedback.mediumImpact();
-                                                controller.addToCart(
-                                                    product, pack);
-                                              },
-                                              style: FilledButton.styleFrom(
-                                                minimumSize:
-                                                    const Size.fromHeight(48),
-                                                padding: EdgeInsets.zero,
-                                                backgroundColor: AppColors.blue,
-                                                foregroundColor: Colors.white,
-                                                shape: RoundedRectangleBorder(
-                                                  borderRadius:
-                                                      BorderRadius.circular(14),
-                                                  side: const BorderSide(
-                                                      color: AppColors
-                                                          .hairlineStrong),
-                                                ),
-                                              ),
-                                              child: Row(
-                                                mainAxisAlignment:
-                                                    MainAxisAlignment.center,
-                                                mainAxisSize: MainAxisSize.min,
-                                                children: [
-                                                  Icon(Icons.add_rounded,
-                                                      size: 18),
-                                                  SizedBox(width: 3),
-                                                  Obx(() => Text(
-                                                      controller.tr('add'),
-                                                      style: TextStyle(
-                                                          fontSize: 15,
-                                                          fontWeight: FontWeight
-                                                              .w800))),
-                                                ],
+                                    ? SizedBox(
+                                        key: const ValueKey('add'),
+                                        width: double.infinity,
+                                        child: FilledButton(
+                                          onPressed: () {
+                                            HapticFeedback.mediumImpact();
+                                            controller.addToCart(product, pack);
+                                          },
+                                          style: FilledButton.styleFrom(
+                                            minimumSize: const Size.fromHeight(
+                                              48,
+                                            ),
+                                            padding: EdgeInsets.zero,
+                                            backgroundColor: AppColors.blue,
+                                            foregroundColor: Colors.white,
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(14),
+                                              side: const BorderSide(
+                                                color: AppColors.hairlineStrong,
                                               ),
                                             ),
-                                          )
-                                        : QtyStepper(
-                                            key: const ValueKey('qty'),
-                                            expand: true,
-                                            qty: item.qty,
-                                            onChanged: (q) =>
-                                                controller.setQty(item, q),
                                           ),
+                                          child: Row(
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.center,
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Icon(Icons.add_rounded, size: 18),
+                                              SizedBox(width: 3),
+                                              Obx(
+                                                () => Text(
+                                                  controller.tr('add'),
+                                                  style: TextStyle(
+                                                    fontSize: 15,
+                                                    fontWeight: FontWeight.w800,
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      )
+                                    : QtyStepper(
+                                        key: const ValueKey('qty'),
+                                        expand: true,
+                                        qty: item.qty,
+                                        onChanged: (q) =>
+                                            controller.setQty(item, q),
+                                      ),
                               );
                             }),
                           ),

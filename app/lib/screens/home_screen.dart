@@ -158,7 +158,9 @@ class _HomeScreenState extends State<HomeScreen> {
               onSlideTap: (slide) {
                 HapticFeedback.selectionClick();
                 final id = slide.productId;
-                final product = id == null ? null : controller.lookupProduct(id);
+                final product = id == null
+                    ? null
+                    : controller.lookupProduct(id);
                 if (product != null) {
                   Navigator.of(context)
                       .push(appRoute(ProductDetailScreen(product: product)));
@@ -171,7 +173,11 @@ class _HomeScreenState extends State<HomeScreen> {
           const SliverToBoxAdapter(
             child: Padding(
               padding: EdgeInsets.fromLTRB(
-                  AppSpace.page, AppSpace.sm, AppSpace.page, 0),
+                AppSpace.page,
+                AppSpace.sm,
+                AppSpace.page,
+                0,
+              ),
               child: DeliveryPromiseBar(),
             ),
           ),
@@ -186,7 +192,11 @@ class _HomeScreenState extends State<HomeScreen> {
             if (!controller.loaded.value) {
               return SliverPadding(
                 padding: const EdgeInsets.fromLTRB(
-                    AppSpace.page, 0, AppSpace.page, AppSpace.xxl),
+                  AppSpace.page,
+                  0,
+                  AppSpace.page,
+                  AppSpace.xxl,
+                ),
                 sliver: SliverGrid(
                   gridDelegate: _gridDelegate(context, controller),
                   delegate: SliverChildBuilderDelegate(
@@ -204,8 +214,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: EmptyStateView(
                     art: EmptyArt.search,
                     title: 'Nothing on our shelves matches',
-                    message:
-                        'We sell cold-pressed oils, combos, pallilu, karampodi and biyyam. Try a shorter word or clear the filters.',
+                    message: 'We sell cold-pressed oils, combos, pallilu, karampodi and biyyam. Try a shorter word or clear the filters.',
                     actionLabel: 'Clear search & filters',
                     onAction: () {
                       controller.searchQuery.value = '';
@@ -217,30 +226,39 @@ class _HomeScreenState extends State<HomeScreen> {
             }
             return SliverPadding(
               padding: const EdgeInsets.fromLTRB(
-                  AppSpace.page, 0, AppSpace.page, AppSpace.xxl),
+                AppSpace.page,
+                0,
+                AppSpace.page,
+                AppSpace.xxl,
+              ),
               sliver: SliverGrid(
                 gridDelegate: _gridDelegate(context, controller),
-                delegate: SliverChildBuilderDelegate(
-                  (context, i) {
-                    final product = products[i];
-                    return FadeSlideIn(
-                      index: i,
-                      child: ProductCard(
-                        product: product,
-                        onTap: () => Navigator.of(context).push(
-                          appRoute(ProductDetailScreen(product: product)),
+                delegate: SliverChildBuilderDelegate((context, i) {
+                  final cards = expandProductCards(products);
+                  final (product, packIndex) = cards[i];
+                  return FadeSlideIn(
+                    index: i,
+                    child: ProductCard(
+                      product: product,
+                      packIndex: packIndex,
+                      onTap: () => Navigator.of(context).push(
+                        appRoute(
+                          ProductDetailScreen(
+                            product: product,
+                            initialPackIndex: packIndex,
+                          ),
                         ),
                       ),
-                    );
-                  },
-                  childCount: products.length,
-                ),
+                    ),
+                  );
+                }, childCount: expandProductCards(products).length),
               ),
             );
           }),
           SliverToBoxAdapter(
             child: Obx(() {
-              final showExtras = controller.searchQuery.value.trim().isEmpty &&
+              final showExtras =
+                  controller.searchQuery.value.trim().isEmpty &&
                   controller.category.value == 'All';
               if (!controller.loaded.value || !showExtras) {
                 return const SizedBox(height: AppSpace.sm);
@@ -249,13 +267,16 @@ class _HomeScreenState extends State<HomeScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Padding(
-                    padding: EdgeInsets.fromLTRB(AppSpace.page, AppSpace.huge,
-                        AppSpace.page, AppSpace.md),
+                    padding: EdgeInsets.fromLTRB(
+                      AppSpace.page,
+                      AppSpace.huge,
+                      AppSpace.page,
+                      AppSpace.md,
+                    ),
                     child: SectionHeader(
                       eyebrow: 'Why Mahidhara',
                       title: 'A farmer company, not a middleman.',
-                      subtitle:
-                          'Mahidhara Farmers Producer Company Limited (MFPCL), Hyderabad.',
+                      subtitle: 'Mahidhara Farmers Producer Company Limited (MFPCL), Hyderabad.',
                     ),
                   ),
                   const Padding(
@@ -263,8 +284,12 @@ class _HomeScreenState extends State<HomeScreen> {
                     child: _WhyStrip(),
                   ),
                   const Padding(
-                    padding: EdgeInsets.fromLTRB(AppSpace.page, AppSpace.huge,
-                        AppSpace.page, AppSpace.md),
+                    padding: EdgeInsets.fromLTRB(
+                      AppSpace.page,
+                      AppSpace.huge,
+                      AppSpace.page,
+                      AppSpace.md,
+                    ),
                     child: SectionHeader(
                       eyebrow: 'How it works',
                       title: 'From cart to kitchen, in three steps.',
@@ -285,12 +310,17 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   SliverGridDelegateWithFixedCrossAxisCount _gridDelegate(
-      BuildContext context, AppController controller) {
+    BuildContext context,
+    AppController controller,
+  ) {
     final width = MediaQuery.sizeOf(context).width;
     final columns = productGridColumns(width);
     final ts = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.5);
     final extent = productCardExtent(
-        availableWidth: width, columns: columns, textScale: ts);
+      availableWidth: width,
+      columns: columns,
+      textScale: ts,
+    );
     return SliverGridDelegateWithFixedCrossAxisCount(
       crossAxisCount: columns,
       mainAxisSpacing: 12,
@@ -313,7 +343,11 @@ class _SearchHeaderDelegate extends SliverPersistentHeaderDelegate {
     return Container(
       color: AppColors.paper,
       padding: const EdgeInsets.fromLTRB(
-          AppSpace.page, AppSpace.sm, AppSpace.page, AppSpace.md),
+        AppSpace.page,
+        AppSpace.sm,
+        AppSpace.page,
+        AppSpace.md,
+      ),
       child: AppSearchField(controller: controller),
     );
   }
@@ -330,7 +364,11 @@ class _ResultsHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(
-          AppSpace.page, AppSpace.lg, AppSpace.page, AppSpace.md),
+        AppSpace.page,
+        AppSpace.lg,
+        AppSpace.page,
+        AppSpace.md,
+      ),
       child: Obx(() {
         final q = controller.searchQuery.value.trim();
         final cat = controller.category.value;
@@ -374,12 +412,12 @@ class _WhyStrip extends StatelessWidget {
       (
         Icons.diversity_3_outlined,
         'Farmer-owned',
-        'Our own produce, sold directly.'
+        'Our own produce, sold directly.',
       ),
       (
         Icons.water_drop_outlined,
         'Cold-pressed',
-        'Oils pressed cold and fine filtered.'
+        'Oils pressed cold and fine filtered.',
       ),
       (Icons.payments_outlined, 'UPI or cash', 'Pay by UPI or on delivery.'),
     ];
@@ -404,11 +442,14 @@ class _WhyStrip extends StatelessWidget {
                 const SizedBox(height: AppSpace.sm),
                 Text(items[i].$2, style: AppText.label),
                 const SizedBox(height: 3),
-                Text(items[i].$3,
-                    style: AppText.caption.copyWith(
-                        fontSize: 12,
-                        height: 1.4,
-                        fontWeight: FontWeight.w500)),
+                Text(
+                  items[i].$3,
+                  style: AppText.caption.copyWith(
+                    fontSize: 12,
+                    height: 1.4,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
               ],
             ),
           ),
@@ -426,15 +467,15 @@ class _HowItWorks extends StatelessWidget {
     const steps = [
       (
         'Pick your packs',
-        'Choose 1 L, 5 L or combo packs and add them to your cart.'
+        'Choose 1 L, 5 L or combo packs and add them to your cart.',
       ),
       (
         'Place your order',
-        'Your order is saved and we confirm it. No need to send anything.'
+        'Your order is saved and we confirm it. No need to send anything.',
       ),
       (
         'Pay by UPI or cash',
-        'Pay in your UPI app and attach the screenshot, or pay cash when it arrives.'
+        'Pay in your UPI app and attach the screenshot, or pay cash when it arrives.',
       ),
     ];
     return SurfaceCard(
@@ -444,7 +485,8 @@ class _HowItWorks extends StatelessWidget {
           for (var i = 0; i < steps.length; i++)
             Padding(
               padding: EdgeInsets.only(
-                  bottom: i == steps.length - 1 ? 0 : AppSpace.lg),
+                bottom: i == steps.length - 1 ? 0 : AppSpace.lg,
+              ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -456,13 +498,15 @@ class _HowItWorks extends StatelessWidget {
                       color: i == 0 ? AppColors.blue : AppColors.iceDeep,
                       shape: BoxShape.circle,
                     ),
-                    child: Text('${i + 1}',
-                        style: TextStyle(
-                          fontFamily: 'Manrope',
-                          fontWeight: FontWeight.w800,
-                          fontSize: 14,
-                          color: i == 0 ? AppColors.onDark : AppColors.blueDark,
-                        )),
+                    child: Text(
+                      '${i + 1}',
+                      style: TextStyle(
+                        fontFamily: 'Manrope',
+                        fontWeight: FontWeight.w800,
+                        fontSize: 14,
+                        color: i == 0 ? AppColors.onDark : AppColors.blueDark,
+                      ),
+                    ),
                   ),
                   const SizedBox(width: AppSpace.md),
                   Expanded(
@@ -491,7 +535,11 @@ class _HomeFooter extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(
-          AppSpace.page, AppSpace.huge, AppSpace.page, AppSpace.xxxl),
+        AppSpace.page,
+        AppSpace.huge,
+        AppSpace.page,
+        AppSpace.xxxl,
+      ),
       child: Column(
         children: [
           const BrandMark(size: 40),
@@ -502,14 +550,18 @@ class _HomeFooter extends StatelessWidget {
             style: AppText.caption,
           ),
           const SizedBox(height: 2),
-          Text('mahidharafarms.com',
-              style: AppText.caption.copyWith(color: AppColors.blueDark)),
+          Text(
+            'mahidharafarms.com',
+            style: AppText.caption.copyWith(color: AppColors.blueDark),
+          ),
           const SizedBox(height: AppSpace.md),
           Text(
             'Biyyam (rice) pack prices are still to be confirmed by the company and are shown as indicative.',
             textAlign: TextAlign.center,
-            style: AppText.caption
-                .copyWith(fontSize: 11.5, fontWeight: FontWeight.w500),
+            style: AppText.caption.copyWith(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w500,
+            ),
           ),
         ],
       ),

@@ -54,12 +54,12 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   }
 
   CustomerProfile _customer() => CustomerProfile(
-        name: _name.text.trim(),
-        phone: Validators.normalizePhone(_phone.text),
-        address: _address.text.trim(),
-        pincode: _pincode.text.trim(),
-        landmark: _landmark.text.trim(),
-      );
+    name: _name.text.trim(),
+    phone: Validators.normalizePhone(_phone.text),
+    address: _address.text.trim(),
+    pincode: _pincode.text.trim(),
+    landmark: _landmark.text.trim(),
+  );
 
   Future<void> _continue() async {
     final form = _formKey.currentState;
@@ -80,17 +80,23 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       final quote = await controller.quoteUpi();
       if (!mounted) return;
       if (quote == null) {
-        showAppSnack(context,
-            'Could not confirm prices right now. Check your connection and try again.');
+        showAppSnack(
+          context,
+          'Could not confirm prices right now. Check your connection and try again.',
+        );
         return;
       }
-      Navigator.of(context).push(appRoute(UpiPaymentScreen(
-        orderId: quote['order_code'].toString(),
-        quoteId: quote['quote_id'].toString(),
-        quoteTotalRupees: ((quote['total_paise'] as num) / 100).round(),
-        customer: _customer(),
-        note: _note.text.trim(),
-      )));
+      Navigator.of(context).push(
+        appRoute(
+          UpiPaymentScreen(
+            orderId: quote['order_code'].toString(),
+            quoteId: quote['quote_id'].toString(),
+            quoteTotalRupees: ((quote['total_paise'] as num) / 100).round(),
+            customer: _customer(),
+            note: _note.text.trim(),
+          ),
+        ),
+      );
       return;
     }
     setState(() => _placing = true);
@@ -138,7 +144,11 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             key: _shake,
             child: ListView(
               padding: const EdgeInsets.fromLTRB(
-                  AppSpace.page, AppSpace.sm, AppSpace.page, AppSpace.xxl),
+                AppSpace.page,
+                AppSpace.sm,
+                AppSpace.page,
+                AppSpace.xxl,
+              ),
               children: [
                 const SeedlineStepper(
                   current: 0,
@@ -208,7 +218,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                         maxLength: 6,
                         autofillHints: const [AutofillHints.postalCode],
                         inputFormatters: [
-                          FilteringTextInputFormatter.digitsOnly
+                          FilteringTextInputFormatter.digitsOnly,
                         ],
                         decoration: InputDecoration(
                           labelText: Get.find<AppController>().tr('pincode'),
@@ -253,8 +263,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   selected: _method == PaymentMethod.upi,
                   icon: Icons.qr_code_2_rounded,
                   title: 'UPI',
-                  subtitle:
-                      'Pay from any UPI app, then attach your payment screenshot.',
+                  subtitle: 'Pay from any UPI app, then attach your payment screenshot.',
                   onTap: () {
                     HapticFeedback.selectionClick();
                     setState(() => _method = PaymentMethod.upi);
@@ -279,13 +288,11 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   const NoteBanner(
                     icon: Icons.info_outline_rounded,
                     title: 'Biyyam price to confirm',
-                    body:
-                        'Biyyam (rice) pack prices are still indicative. The company will confirm the price with you.',
+                    body: 'Biyyam (rice) pack prices are still indicative. The company will confirm the price with you.',
                     tone: NoteTone.warning,
                   ),
                 ],
                 const SizedBox(height: AppSpace.lg),
-                const SupportHelpBlock(),
               ],
             ),
           ),
@@ -294,7 +301,11 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           top: false,
           child: Container(
             padding: const EdgeInsets.fromLTRB(
-                AppSpace.page, AppSpace.md, AppSpace.page, AppSpace.md),
+              AppSpace.page,
+              AppSpace.md,
+              AppSpace.page,
+              AppSpace.md,
+            ),
             decoration: const BoxDecoration(
               color: AppColors.paper,
               border: Border(top: BorderSide(color: AppColors.hairline)),
@@ -302,15 +313,19 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             ),
             child: Row(
               children: [
-                Obx(() => Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(formatInr(controller.total),
-                            style: AppText.priceLarge.copyWith(fontSize: 21)),
-                        const Text('Total to pay', style: AppText.caption),
-                      ],
-                    )),
+                Obx(
+                  () => Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        formatInr(controller.total),
+                        style: AppText.priceLarge.copyWith(fontSize: 21),
+                      ),
+                      const Text('Total to pay', style: AppText.caption),
+                    ],
+                  ),
+                ),
                 const SizedBox(width: AppSpace.lg),
                 Expanded(
                   child: PressScale(
@@ -334,9 +349,13 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                             )
                           : FittedBox(
                               fit: BoxFit.scaleDown,
-                              child: Text(_method == PaymentMethod.upi
-                                  ? Get.find<AppController>().tr('continue_upi')
-                                  : controller.tr('place_order')),
+                              child: Text(
+                                _method == PaymentMethod.upi
+                                    ? Get.find<AppController>().tr(
+                                        'continue_upi',
+                                      )
+                                    : controller.tr('place_order'),
+                              ),
                             ),
                     ),
                   ),
@@ -400,9 +419,11 @@ class _PaymentCard extends StatelessWidget {
                   color: selected ? AppColors.blue : AppColors.iceDeep,
                   borderRadius: BorderRadius.circular(AppRadius.sm),
                 ),
-                child: Icon(icon,
-                    color: selected ? AppColors.onDark : AppColors.blueDark,
-                    size: 24),
+                child: Icon(
+                  icon,
+                  color: selected ? AppColors.onDark : AppColors.blueDark,
+                  size: 24,
+                ),
               ),
               const SizedBox(width: AppSpace.md),
               Expanded(
@@ -411,9 +432,13 @@ class _PaymentCard extends StatelessWidget {
                   children: [
                     Text(title, style: AppText.label.copyWith(fontSize: 15.5)),
                     const SizedBox(height: 3),
-                    Text(subtitle,
-                        style: AppText.caption
-                            .copyWith(fontSize: 12.5, height: 1.4)),
+                    Text(
+                      subtitle,
+                      style: AppText.caption.copyWith(
+                        fontSize: 12.5,
+                        height: 1.4,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -449,11 +474,16 @@ class _OrderBill extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(Icons.receipt_long_outlined,
-                  color: AppColors.blueDark, size: 20),
+              const Icon(
+                Icons.receipt_long_outlined,
+                color: AppColors.blueDark,
+                size: 20,
+              ),
               const SizedBox(width: AppSpace.sm),
-              Text(Get.find<AppController>().tr('order_summary'),
-                  style: AppText.label),
+              Text(
+                Get.find<AppController>().tr('order_summary'),
+                style: AppText.label,
+              ),
             ],
           ),
           const SizedBox(height: AppSpace.lg),
@@ -476,22 +506,31 @@ class _OrderBill extends StatelessWidget {
     );
   }
 
-  Widget _row(String label, String value,
-      {bool bold = false, Color? valueColor}) {
+  Widget _row(
+    String label,
+    String value, {
+    bool bold = false,
+    Color? valueColor,
+  }) {
     return Row(
       children: [
         Expanded(
-          child: Text(label,
-              style: bold
-                  ? AppText.label.copyWith(fontSize: 15.5)
-                  : AppText.bodyMuted),
-        ),
-        Text(value,
+          child: Text(
+            label,
             style: bold
-                ? AppText.price.copyWith(fontSize: 20)
-                : AppText.bodyStrong.copyWith(
-                    color: valueColor ?? AppColors.textPrimary,
-                    fontFeatures: const [FontFeature.tabularFigures()])),
+                ? AppText.label.copyWith(fontSize: 15.5)
+                : AppText.bodyMuted,
+          ),
+        ),
+        Text(
+          value,
+          style: bold
+              ? AppText.price.copyWith(fontSize: 20)
+              : AppText.bodyStrong.copyWith(
+                  color: valueColor ?? AppColors.textPrimary,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+        ),
       ],
     );
   }
@@ -554,6 +593,15 @@ class _UpiPaymentScreenState extends State<UpiPaymentScreen> {
   }
 
   Future<void> _submit() async {
+    // Screenshot is mandatory for UPI: no screenshot, no order.
+    if (_screenshotBytes == null) {
+      HapticFeedback.mediumImpact();
+      showAppSnack(
+        context,
+        'Please attach your payment screenshot first. Then place the order.',
+      );
+      return;
+    }
     if (!_formKey.currentState!.validate()) {
       HapticFeedback.mediumImpact();
       return;
@@ -565,13 +613,17 @@ class _UpiPaymentScreenState extends State<UpiPaymentScreen> {
     // so Operations can verify inside the Ops app. Never WhatsApp.
     String? proofPath;
     if (_screenshotBytes != null && widget.quoteId != null) {
-      proofPath = await SupabaseService.instance
-          .uploadPaymentProof(widget.quoteId!, _screenshotBytes!);
+      proofPath = await SupabaseService.instance.uploadPaymentProof(
+        widget.quoteId!,
+        _screenshotBytes!,
+      );
       if (proofPath == null) {
         if (!mounted) return;
         setState(() => _placing = false);
-        showAppSnack(context,
-            'Screenshot upload failed. Check internet and tap Submit again. Your order is not placed yet.');
+        showAppSnack(
+          context,
+          'Screenshot upload failed. Check internet and tap Submit again. Your order is not placed yet.',
+        );
         return;
       }
     }
@@ -645,7 +697,8 @@ class _UpiPaymentScreenState extends State<UpiPaymentScreen> {
       b.writeln('UPI note: ${widget.orderId}');
     } else {
       b.writeln(
-          'UPI is unavailable right now. Please choose Cash on Delivery.');
+        'UPI is unavailable right now. Please choose Cash on Delivery.',
+      );
     }
     return b.toString().trim();
   }
@@ -675,7 +728,11 @@ class _UpiPaymentScreenState extends State<UpiPaymentScreen> {
           key: _formKey,
           child: ListView(
             padding: const EdgeInsets.fromLTRB(
-                AppSpace.page, AppSpace.sm, AppSpace.page, AppSpace.xxl),
+              AppSpace.page,
+              AppSpace.sm,
+              AppSpace.page,
+              AppSpace.xxl,
+            ),
             children: [
               const SeedlineStepper(
                 current: 1,
@@ -690,7 +747,11 @@ class _UpiPaymentScreenState extends State<UpiPaymentScreen> {
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.fromLTRB(
-                    AppSpace.xl, AppSpace.xl, AppSpace.xl, AppSpace.lg),
+                  AppSpace.xl,
+                  AppSpace.xl,
+                  AppSpace.xl,
+                  AppSpace.lg,
+                ),
                 decoration: BoxDecoration(
                   color: AppColors.ink,
                   borderRadius: BorderRadius.circular(AppRadius.xl),
@@ -698,29 +759,38 @@ class _UpiPaymentScreenState extends State<UpiPaymentScreen> {
                 ),
                 child: Column(
                   children: [
-                    Text(Get.find<AppController>().tr('amount_to_pay'),
-                        style: AppText.overline
-                            .copyWith(color: AppColors.skyOnDark)),
+                    Text(
+                      Get.find<AppController>().tr('amount_to_pay'),
+                      style: AppText.overline.copyWith(
+                        color: AppColors.skyOnDark,
+                      ),
+                    ),
                     const SizedBox(height: AppSpace.sm),
-                    Text(formatInr(total),
-                        style: AppText.display.copyWith(
-                            color: AppColors.onDark,
-                            fontSize: 34,
-                            fontFeatures: const [
-                              FontFeature.tabularFigures()
-                            ])),
+                    Text(
+                      formatInr(total),
+                      style: AppText.display.copyWith(
+                        color: AppColors.onDark,
+                        fontSize: 34,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
                     const SizedBox(height: AppSpace.md),
                     Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 6),
+                        horizontal: 12,
+                        vertical: 6,
+                      ),
                       decoration: BoxDecoration(
                         color: Colors.white.withValues(alpha: 0.10),
                         borderRadius: BorderRadius.circular(AppRadius.pill),
                         border: Border.all(color: AppColors.hairlineOnDark),
                       ),
-                      child: Text('Order ID · ${widget.orderId}',
-                          style: AppText.caption
-                              .copyWith(color: AppColors.onDark)),
+                      child: Text(
+                        'Order ID · ${widget.orderId}',
+                        style: AppText.caption.copyWith(
+                          color: AppColors.onDark,
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -730,8 +800,7 @@ class _UpiPaymentScreenState extends State<UpiPaymentScreen> {
                 const NoteBanner(
                   icon: Icons.info_outline_rounded,
                   title: 'UPI ID not set yet',
-                  body:
-                      'UPI is unavailable right now. Please choose Cash on Delivery.',
+                  body: 'UPI is unavailable right now. Please choose Cash on Delivery.',
                   tone: NoteTone.warning,
                 ),
                 const SizedBox(height: AppSpace.md),
@@ -742,7 +811,8 @@ class _UpiPaymentScreenState extends State<UpiPaymentScreen> {
                       child: OutlinedButton.icon(
                         onPressed: () async {
                           await Clipboard.setData(
-                              ClipboardData(text: reference));
+                            ClipboardData(text: reference),
+                          );
                           if (context.mounted) {
                             showAppSnack(context, 'Order reference copied');
                           }
@@ -779,8 +849,10 @@ class _UpiPaymentScreenState extends State<UpiPaymentScreen> {
                       );
                     }
                   },
-                  icon: const Icon(Icons.account_balance_wallet_outlined,
-                      size: 20),
+                  icon: const Icon(
+                    Icons.account_balance_wallet_outlined,
+                    size: 20,
+                  ),
                   label: const Text('Pay via UPI app'),
                 ),
                 const SizedBox(height: AppSpace.sm),
@@ -795,8 +867,10 @@ class _UpiPaymentScreenState extends State<UpiPaymentScreen> {
                     const Expanded(child: Divider()),
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 12),
-                      child: Text('or scan from another phone',
-                          style: AppText.caption.copyWith(fontSize: 11.5)),
+                      child: Text(
+                        'or scan from another phone',
+                        style: AppText.caption.copyWith(fontSize: 11.5),
+                      ),
                     ),
                     const Expanded(child: Divider()),
                   ],
@@ -808,7 +882,11 @@ class _UpiPaymentScreenState extends State<UpiPaymentScreen> {
                     child: SurfaceCard(
                       radius: AppRadius.xl,
                       padding: const EdgeInsets.fromLTRB(
-                          AppSpace.lg, AppSpace.lg, AppSpace.lg, AppSpace.md),
+                        AppSpace.lg,
+                        AppSpace.lg,
+                        AppSpace.lg,
+                        AppSpace.md,
+                      ),
                       borderColor: AppColors.hairlineStrong,
                       child: Column(
                         children: [
@@ -819,14 +897,20 @@ class _UpiPaymentScreenState extends State<UpiPaymentScreen> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                        Get.find<AppController>()
-                                            .tr('scan_to_pay'),
-                                        style: AppText.overline.copyWith(
-                                            color: AppColors.blueDark)),
+                                      Get.find<AppController>().tr(
+                                        'scan_to_pay',
+                                      ),
+                                      style: AppText.overline.copyWith(
+                                        color: AppColors.blueDark,
+                                      ),
+                                    ),
                                     const SizedBox(height: 2),
-                                    Text(formatInr(total),
-                                        style: AppText.price
-                                            .copyWith(fontSize: 20)),
+                                    Text(
+                                      formatInr(total),
+                                      style: AppText.price.copyWith(
+                                        fontSize: 20,
+                                      ),
+                                    ),
                                   ],
                                 ),
                               ),
@@ -858,8 +942,10 @@ class _UpiPaymentScreenState extends State<UpiPaymentScreen> {
                             ),
                           ),
                           const SizedBox(height: AppSpace.md),
-                          Text('Note: ${widget.orderId}',
-                              style: AppText.caption),
+                          Text(
+                            'Note: ${widget.orderId}',
+                            style: AppText.caption,
+                          ),
                           const SizedBox(height: AppSpace.md),
                           const Text('Tap to pay', style: AppText.label),
                           const SizedBox(height: AppSpace.sm),
@@ -878,10 +964,13 @@ class _UpiPaymentScreenState extends State<UpiPaymentScreen> {
                                   onPressed: () async {
                                     final q = upiUri.split('?').last;
                                     final ok = await UpiService.openUpiApp(
-                                        '${appBtn.$2}?$q');
+                                      '${appBtn.$2}?$q',
+                                    );
                                     if (!ok && context.mounted) {
-                                      showAppSnack(context,
-                                          '${appBtn.$1} not found. Scan the QR code.');
+                                      showAppSnack(
+                                        context,
+                                        '${appBtn.$1} not found. Scan the QR code.',
+                                      );
                                     }
                                   },
                                   child: Text(appBtn.$1),
@@ -891,8 +980,9 @@ class _UpiPaymentScreenState extends State<UpiPaymentScreen> {
                           const SizedBox(height: AppSpace.sm),
                           InkWell(
                             onTap: () async {
-                              await Clipboard.setData(ClipboardData(
-                                  text: AppConfig.effectiveUpiId));
+                              await Clipboard.setData(
+                                ClipboardData(text: AppConfig.effectiveUpiId),
+                              );
                               if (context.mounted) {
                                 showAppSnack(context, 'UPI ID copied');
                               }
@@ -900,7 +990,9 @@ class _UpiPaymentScreenState extends State<UpiPaymentScreen> {
                             borderRadius: BorderRadius.circular(AppRadius.sm),
                             child: Padding(
                               padding: const EdgeInsets.symmetric(
-                                  horizontal: 8, vertical: 6),
+                                horizontal: 8,
+                                vertical: 6,
+                              ),
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
@@ -909,13 +1001,17 @@ class _UpiPaymentScreenState extends State<UpiPaymentScreen> {
                                       AppConfig.effectiveUpiId,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
-                                      style: AppText.label
-                                          .copyWith(color: AppColors.blueDark),
+                                      style: AppText.label.copyWith(
+                                        color: AppColors.blueDark,
+                                      ),
                                     ),
                                   ),
                                   const SizedBox(width: 6),
-                                  const Icon(Icons.copy_rounded,
-                                      size: 15, color: AppColors.blueDark),
+                                  const Icon(
+                                    Icons.copy_rounded,
+                                    size: 15,
+                                    color: AppColors.blueDark,
+                                  ),
                                 ],
                               ),
                             ),
@@ -974,11 +1070,13 @@ class _UpiPaymentScreenState extends State<UpiPaymentScreen> {
                   children: [
                     ClipRRect(
                       borderRadius: BorderRadius.circular(AppRadius.md),
-                      child: Image.memory(_screenshotBytes!,
-                          height: 320,
-                          width: double.infinity,
-                          fit: BoxFit.contain,
-                          cacheWidth: 1080),
+                      child: Image.memory(
+                        _screenshotBytes!,
+                        height: 320,
+                        width: double.infinity,
+                        fit: BoxFit.contain,
+                        cacheWidth: 1080,
+                      ),
                     ),
                     Positioned(
                       right: AppSpace.sm,
@@ -987,14 +1085,18 @@ class _UpiPaymentScreenState extends State<UpiPaymentScreen> {
                         color: AppColors.ink.withValues(alpha: 0.85),
                         shape: const CircleBorder(),
                         child: IconButton(
-                          tooltip:
-                              Get.find<AppController>().tr('remove_screenshot'),
+                          tooltip: Get.find<AppController>().tr(
+                            'remove_screenshot',
+                          ),
                           onPressed: () => setState(() {
                             _screenshotBytes = null;
                             _screenshotName = null;
                           }),
-                          icon: const Icon(Icons.close_rounded,
-                              color: AppColors.onDark, size: 18),
+                          icon: const Icon(
+                            Icons.close_rounded,
+                            color: AppColors.onDark,
+                            size: 18,
+                          ),
                         ),
                       ),
                     ),
@@ -1002,14 +1104,16 @@ class _UpiPaymentScreenState extends State<UpiPaymentScreen> {
                 ),
                 const SizedBox(height: AppSpace.sm),
                 const Text(
-                  'This is your payment screenshot. Keep it safe — if we ask, send it to customer support on WhatsApp.',
+                  'Screenshot attached. Now tap the green button below.',
                   style: AppText.caption,
                 ),
               ],
               const SizedBox(height: AppSpace.xl),
               PressScale(
                 child: FilledButton(
-                  onPressed: _placing ? null : _submit,
+                  onPressed: (_placing || _screenshotBytes == null)
+                      ? null
+                      : _submit,
                   child: _placing
                       ? const Row(
                           mainAxisAlignment: MainAxisAlignment.center,
@@ -1018,13 +1122,19 @@ class _UpiPaymentScreenState extends State<UpiPaymentScreen> {
                               width: 18,
                               height: 18,
                               child: CircularProgressIndicator(
-                                  strokeWidth: 2.2, color: AppColors.onDark),
+                                strokeWidth: 2.2,
+                                color: AppColors.onDark,
+                              ),
                             ),
                             SizedBox(width: AppSpace.sm),
                             Text('Placing…'),
                           ],
                         )
-                      : Text(Get.find<AppController>().tr('i_have_paid')),
+                      : Text(
+                          _screenshotBytes == null
+                              ? 'Attach screenshot to place order'
+                              : Get.find<AppController>().tr('i_have_paid'),
+                        ),
                 ),
               ),
               const SizedBox(height: AppSpace.md),
@@ -1034,7 +1144,6 @@ class _UpiPaymentScreenState extends State<UpiPaymentScreen> {
                 style: AppText.caption,
               ),
               const SizedBox(height: AppSpace.lg),
-              const SupportHelpBlock(),
             ],
           ),
         ),
@@ -1086,7 +1195,11 @@ class _OrderSuccessScreenState extends State<OrderSuccessScreen> {
                 bottom: false,
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(
-                      AppSpace.xl, AppSpace.lg, AppSpace.xl, AppSpace.xxl),
+                    AppSpace.xl,
+                    AppSpace.lg,
+                    AppSpace.xl,
+                    AppSpace.xxl,
+                  ),
                   child: Column(
                     children: [
                       const Align(
@@ -1109,25 +1222,33 @@ class _OrderSuccessScreenState extends State<OrderSuccessScreen> {
                         ),
                       ),
                       const SizedBox(height: AppSpace.md),
-                      Text('Order placed',
-                          textAlign: TextAlign.center,
-                          style: AppText.display.copyWith(
-                              color: AppColors.textPrimary, fontSize: 30)),
+                      Text(
+                        'Order placed',
+                        textAlign: TextAlign.center,
+                        style: AppText.display.copyWith(
+                          color: AppColors.textPrimary,
+                          fontSize: 30,
+                        ),
+                      ),
                       const SizedBox(height: AppSpace.sm),
                       Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 12, vertical: 6),
+                          horizontal: 12,
+                          vertical: 6,
+                        ),
                         decoration: BoxDecoration(
                           color: AppColors.paper,
                           borderRadius: BorderRadius.circular(AppRadius.pill),
-                          border:
-                              Border.all(color: AppColors.hairlineStrong),
+                          border: Border.all(color: AppColors.hairlineStrong),
                           boxShadow: AppShadows.tile,
                         ),
-                        child: Text('Order ID · ${order.id}',
-                            style: AppText.label.copyWith(
-                                color: AppColors.blueDeep,
-                                fontWeight: FontWeight.w800)),
+                        child: Text(
+                          'Order ID · ${order.id}',
+                          style: AppText.label.copyWith(
+                            color: AppColors.blueDeep,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
                       ),
                       const SizedBox(height: AppSpace.md),
                       StatusChip(status: order.displayStatus),
@@ -1138,7 +1259,11 @@ class _OrderSuccessScreenState extends State<OrderSuccessScreen> {
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(
-                  AppSpace.page, AppSpace.xl, AppSpace.page, AppSpace.xxl),
+                AppSpace.page,
+                AppSpace.xl,
+                AppSpace.page,
+                AppSpace.xxl,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -1154,8 +1279,7 @@ class _OrderSuccessScreenState extends State<OrderSuccessScreen> {
                           number: '1',
                           icon: Icons.receipt_long_outlined,
                           title: 'Order received',
-                          body:
-                              'Your order is saved. You do not need to send anything.',
+                          body: 'Your order is saved. You do not need to send anything.',
                         ),
                         const Divider(height: AppSpace.xl),
                         _NextStep(
@@ -1218,26 +1342,25 @@ class _OrderSuccessScreenState extends State<OrderSuccessScreen> {
                           order.isServerSaved
                               ? 'Saved in the Mahidhara Farms system'
                               : 'Saved on this phone. Please call customer support so we can confirm it.',
-                          style: AppText.caption
-                              .copyWith(color: AppColors.textPrimary),
+                          style: AppText.caption.copyWith(
+                            color: AppColors.textPrimary,
+                          ),
                         ),
                       ),
                     ],
                   ),
                   const SizedBox(height: AppSpace.xl),
-                  const SupportHelpBlock(),
                   const SizedBox(height: AppSpace.md),
                   WithdrawOrderButton(order: order),
                   const SizedBox(height: AppSpace.sm),
                   OutlinedButton(
                     onPressed: () => _leaveTo(3),
-                    child:
-                        Text(Get.find<AppController>().tr('view_orders')),
+                    child: Text(Get.find<AppController>().tr('view_orders')),
                   ),
                   const SizedBox(height: AppSpace.sm),
                   const Center(
-                      child:
-                          Text('mahidharafarms.com', style: AppText.caption)),
+                    child: Text('mahidharafarms.com', style: AppText.caption),
+                  ),
                   const SizedBox(height: AppSpace.sm),
                   Center(
                     child: TextButton(
@@ -1280,13 +1403,15 @@ class _NextStep extends StatelessWidget {
             color: AppColors.iceDeep,
             shape: BoxShape.circle,
           ),
-          child: Text(number,
-              style: const TextStyle(
-                fontFamily: 'Manrope',
-                fontWeight: FontWeight.w800,
-                fontSize: 14,
-                color: AppColors.blueDark,
-              )),
+          child: Text(
+            number,
+            style: const TextStyle(
+              fontFamily: 'Manrope',
+              fontWeight: FontWeight.w800,
+              fontSize: 14,
+              color: AppColors.blueDark,
+            ),
+          ),
         ),
         const SizedBox(width: AppSpace.md),
         Expanded(
@@ -1297,9 +1422,7 @@ class _NextStep extends StatelessWidget {
                 children: [
                   Icon(icon, size: 17, color: AppColors.blueDark),
                   const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(title, style: AppText.label),
-                  ),
+                  Expanded(child: Text(title, style: AppText.label)),
                 ],
               ),
               const SizedBox(height: 3),
@@ -1316,18 +1439,18 @@ class _SummaryRow extends StatelessWidget {
   final String label;
   final String value;
   final bool bold;
-  const _SummaryRow(
-      {required this.label, required this.value, this.bold = false});
+  const _SummaryRow({
+    required this.label,
+    required this.value,
+    this.bold = false,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SizedBox(
-          width: 84,
-          child: Text(label, style: AppText.bodyMuted),
-        ),
+        SizedBox(width: 84, child: Text(label, style: AppText.bodyMuted)),
         Expanded(
           child: Text(
             value,
